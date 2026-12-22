@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "banter"
+version = "0.1.0.dev0"
+description = "Local runtime for full-duplex voice models on Apple Silicon"
+requires-python = ">=3.11"
+classifiers = [
+    "Operating System :: MacOS",
+    "Private :: Do Not Upload",
+]
+dependencies = [
+    "haru-speech-mlx==0.2.1",
+    "mlx==0.32.4",
+    "numpy>=1.26",
+    "soundfile>=0.13",
+]
+
+[project.scripts]
+banter = "banter.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/banter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not weights'"
+markers = ["weights: needs the Haru-4B weights (10.5 GB) and a GPU"]
