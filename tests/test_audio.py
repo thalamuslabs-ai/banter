@@ -56,3 +56,11 @@ def test_long_voice_keeps_the_end(tmp_path):
     voice = load_voice(write(tmp_path / "v.wav", clip))
     assert len(voice) == 180 * 24_000
     np.testing.assert_allclose(voice[-1000:], clip[-1000:], atol=1e-3)
+
+
+def test_unreadable_file_is_an_error(tmp_path):
+    path = write(tmp_path / "a.wav", tone(1))
+    path.chmod(0)
+    with pytest.raises(AudioError, match="Permission denied") as error:
+        load_user_audio(path)
+    assert "afconvert" not in str(error.value)

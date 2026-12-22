@@ -5,13 +5,13 @@ import pytest
 import soundfile as sf
 
 from banter import cli
-from banter.backends.haru import HaruBackend
+from banter.backends.haru import REVISION, HaruBackend
 from fakes import FakeBackend
 
 REPORT_KEYS = {
     "frames", "budget_ms", "p50", "p95", "p99", "max_ms", "miss_rate",
     "model", "bits", "chip", "realtime", "load_peak_bytes", "steady_bytes", "run_peak_bytes",
-    "working_set_limit_bytes", "text",
+    "run_cache_bytes", "working_set_limit_bytes", "text", "seed", "revision", "versions",
 }
 
 
@@ -53,6 +53,8 @@ def test_writes_reply_and_report(paths, backend):
     assert set(report) == REPORT_KEYS
     assert (report["frames"], report["bits"], report["realtime"], report["text"]) == (2, 8, False, "hi 1 2")
     assert report["working_set_limit_bytes"] > 0 and report["chip"].startswith("Apple")
+    assert report["seed"] == 7 and report["revision"] == REVISION
+    assert set(report["versions"]) == {"banter", "haru-speech-mlx", "mlx"} and all(report["versions"].values())
     assert backend.loads == [(None, 8)]
     voice, card, seed = backend.requests[0]
     assert len(voice) == 4 * 24_000 and "[Your Persona]" in card and seed == 7
@@ -87,12 +89,48 @@ def test_bad_audio_fails_before_loading(paths, backend, capsys):
     assert backend.loads == [] and "3 seconds" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "output, extra",
+    [
+        ("in.wav", []),
+        ("voice.wav", []),
+        ("link.wav", []),
+        ("out.wav", ["--report", "in.wav"]),
+        ("out.wav", ["--report", "card.txt", "--card", "card.txt"]),
+        ("out.wav", ["--report", "out.wav"]),
+    ],
+)
+def test_never_overwrites_an_input(paths, backend, capsys, monkeypatch, output, extra):
+    monkeypatch.chdir(paths)
+    (paths / "card.txt").write_text("You are Sam.")
+    (paths / "link.wav").symlink_to(paths / "in.wav")
+    before = {p.name: p.read_bytes() for p in paths.iterdir()}
+    assert infer(paths, *extra, output=output) == 1
+    assert backend.loads == [] and "overwrite" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in paths.iterdir()} == before
+
+
+def test_replaces_an_earlier_reply(paths, backend):
+    assert infer(paths) == 0 and infer(paths) == 0
+
+
+@pytest.mark.parametrize("output, extra", [("dir.wav", []), ("out.wav", ["--report", "."]), ("locked/out.wav", [])])
+def test_unwritable_outputs_fail_before_loading(paths, backend, capsys, monkeypatch, output, extra):
+    monkeypatch.chdir(paths)
+    (paths / "dir.wav").mkdir()
+    (paths / "locked").mkdir(mode=0o500)
+    assert infer(paths, *extra, output=output) == 1
+    assert backend.loads == [] and "cannot write" in capsys.readouterr().err
+
+
 def load_errors():
+    import httpx2
     from huggingface_hub.errors import LocalEntryNotFoundError
 
     return [
         OSError("disk full\nsecond line"),
         LocalEntryNotFoundError("cannot reach the Hub"),
+        httpx2.ConnectError("[Errno 61] Connection refused"),  # not an OSError
         RuntimeError("[load_safetensors] Invalid json header"),  # a truncated file
         ValueError("checkpoint does not match the model:\n  missing"),
     ]
@@ -113,3 +151,12 @@ def test_voice_is_required(paths, backend, capsys):
     with pytest.raises(SystemExit) as stop:
         cli.main(["infer", str(paths / "in.wav"), str(paths / "out.wav")])
     assert stop.value.code == 2 and "required: --voice" in capsys.readouterr().err
+
+
+def test_ctrl_c_is_not_a_traceback(paths, monkeypatch, capsys):
+    def load(model=None, bits=8):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(HaruBackend, "load", load)
+    assert infer(paths) == 130
+    assert capsys.readouterr().err.strip() == "banter: stopped"

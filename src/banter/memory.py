@@ -29,5 +29,6 @@ class MemoryMeter:
             "load_peak_bytes": self._load_peak,
             "steady_bytes": self._steady,
             "run_peak_bytes": self._mx.get_peak_memory(),
+            "run_cache_bytes": self._mx.get_cache_memory(),  # freed buffers MLX still holds, not in the peak
             "working_set_limit_bytes": device["max_recommended_working_set_size"],
         }

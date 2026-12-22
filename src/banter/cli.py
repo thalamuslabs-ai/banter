@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
-from importlib import resources
+from importlib import metadata, resources
 from pathlib import Path
 
 import numpy as np
 
 from .audio import AudioError, load_user_audio, load_voice
-from .backends.haru import REPO, HaruBackend
+from .backends.haru import REPO, REVISION, HaruBackend
 from .infer import run
 from .memory import MemoryMeter
 
@@ -43,11 +44,7 @@ def infer_command(args: argparse.Namespace) -> None:
     import soundfile as sf
 
     # Everything that can be wrong with the arguments is checked before the slow model load.
-    if args.output.suffix.lower() != ".wav":
-        raise CommandError(f"the output must be a .wav file: {args.output}")
-    for path in (args.output, args.report):
-        if path and not path.parent.is_dir():
-            raise CommandError(f"no such folder: {path.parent}")
+    _check_outputs(args)
     user = load_user_audio(args.input)
     voice = load_voice(args.voice)
     card = _read_card(args.card)
@@ -66,7 +63,15 @@ def infer_command(args: argparse.Namespace) -> None:
     text = "".join(frame.text for frame in result.frames).strip()
     timings = result.timings.report()
     if args.report:
-        run_info = {"model": args.model or REPO, "bits": args.bits, "realtime": args.realtime, "text": text}
+        run_info = {
+            "model": args.model or REPO,
+            "revision": None if args.model else REVISION,
+            "versions": {name: metadata.version(name) for name in ("banter", "haru-speech-mlx", "mlx")},
+            "bits": args.bits,
+            "seed": args.seed,
+            "realtime": args.realtime,
+            "text": text,
+        }
         args.report.write_text(json.dumps({**run_info, **timings, **memory.report()}, indent=2, ensure_ascii=False) + "\n")
     if timings["frames"]:
         print(
@@ -75,6 +80,22 @@ def infer_command(args: argparse.Namespace) -> None:
         )
     print(f"Reply saved to {args.output}")
     print(text)
+
+
+def _check_outputs(args: argparse.Namespace) -> None:
+    if args.output.suffix.lower() != ".wav":
+        raise CommandError(f"the output must be a .wav file: {args.output}")
+    outputs = [path for path in (args.output, args.report) if path]
+    for path in outputs:
+        if not path.parent.is_dir():
+            raise CommandError(f"no such folder: {path.parent}")
+        if path.is_dir() or not os.access(path if path.exists() else path.parent, os.W_OK):
+            raise CommandError(f"cannot write to {path}")
+        for source in (args.input, args.voice, args.card):
+            if source and path.exists() and source.exists() and path.samefile(source):
+                raise CommandError(f"{path} would overwrite an input file")
+    if len(outputs) == 2 and outputs[0].resolve() == outputs[1].resolve():
+        raise CommandError(f"the report would overwrite the reply: {args.output}")
 
 
 def _read_card(path: Path | None) -> str:
@@ -89,8 +110,8 @@ def _read_card(path: Path | None) -> str:
 def _load_backend(model: str | None, bits: int) -> HaruBackend:
     try:
         return HaruBackend.load(model=model, bits=bits)
-    # Hub and network errors are OSErrors; MLX raises RuntimeError for a damaged file.
-    except (OSError, RuntimeError, ValueError) as error:
+    # The Hub client, its HTTP library, MLX and the tokenizer share no base class for their errors.
+    except Exception as error:
         reason = (str(error).strip() or type(error).__name__).splitlines()[0]
         raise CommandError(f"cannot load the model: {reason}") from error
 
@@ -102,4 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     except (CommandError, AudioError) as error:
         print(f"banter: {error}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("\nbanter: stopped", file=sys.stderr)
+        return 130
     return 0

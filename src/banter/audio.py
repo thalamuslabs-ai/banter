@@ -24,6 +24,8 @@ def load_user_audio(path: Path) -> np.ndarray:
         raise AudioError(f"no such file: {path}")
     try:
         audio = load_audio(path)
+    except OSError as error:
+        raise AudioError(f"cannot read {path}: {error.strerror or error}") from error
     except ValueError as error:
         converted = path.with_suffix(".24k.wav")
         raise AudioError(
