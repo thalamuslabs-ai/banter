@@ -32,5 +32,6 @@ packages = ["src/banter"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = "-m 'not weights'"
 markers = ["weights: needs the Haru-4B weights (10.5 GB) and a GPU"]
