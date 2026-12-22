@@ -16,6 +16,7 @@ dependencies = [
     "mlx==0.32.4",
     "numpy>=1.26",
     "soundfile>=0.13",
+    "tokenizers>=0.21,<1",  # 1.0 removed Tokenizer.encode, which haru-speech-mlx 0.2.1 calls
 ]
 
 [project.scripts]

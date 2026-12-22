@@ -32,6 +32,7 @@ dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "soundfile" },
+    { name = "tokenizers" },
 ]
 
 [package.dev-dependencies]
@@ -45,6 +46,7 @@ requires-dist = [
     { name = "mlx", specifier = "==0.32.4" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "soundfile", specifier = ">=0.13" },
+    { name = "tokenizers", specifier = ">=0.21,<1" },
 ]
 
 [package.metadata.requires-dev]
@@ -434,15 +436,15 @@ wheels = [
 
 [[package]]
 name = "tokenizers"
-version = "1.0.0"
+version = "0.23.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "huggingface-hub" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c2/38/3564e211dab250853522d24e5dfdf7466be514c17a1819558661a591ddd5/tokenizers-1.0.0.tar.gz", hash = "sha256:dfac5a1cc74865e04dce81441ee8fefa74c9dc3bc83756575e6508efa31022b7", size = 500954, upload-time = "2026-12-16T02:15:48.33Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz", hash = "sha256:cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438", size = 385286, upload-time = "2026-10-09T10:16:55.759Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5a/93/565955a851bc85675aef080c900c7ba95ac7cefe90c548637b7353caf1b3/tokenizers-1.0.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:bca06dabbfa0696ff5be3abf8a0c4b13516034b4d6326a53ac64f743990605eb", size = 1821665, upload-time = "2026-12-15T16:38:19.676Z" },
-    { url = "https://files.pythonhosted.org/packages/54/f5/993bb2144a8df092e5d0ae6355c3cc3188dcd37201669ae26dee03a3abdf/tokenizers-1.0.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:759028b6db0ebf9632f36cf360faaa7b507d31f706bcdfd57ba46bd211fe6292", size = 1809844, upload-time = "2026-12-16T02:15:38.212Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/72/01e49f032bb346e5aaf06c10c74fe8aeec847173adbadd66eb7c53054bf2/tokenizers-0.23.3-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:68649e97d5b43c44c031d8d848874a6eecae8f8fe40ea989aa777a5a83aca716", size = 3101381, upload-time = "2026-10-09T10:00:54.063Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/41/8de8c63b2d935eee5a0f42011fb7b786ffafeab0b8eb6d17acb8af2293b7/tokenizers-0.23.3-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:a4fbb3662f9f59d199d61338e54b4bcc11d07ebbb1aeb3540dacb2be9c521cb7", size = 3077805, upload-time = "2026-10-09T10:16:42.856Z" },
 ]
 
 [[package]]
