@@ -160,3 +160,21 @@ def test_ctrl_c_is_not_a_traceback(paths, monkeypatch, capsys):
     monkeypatch.setattr(HaruBackend, "load", load)
     assert infer(paths) == 130
     assert capsys.readouterr().err.strip() == "banter: stopped"
+
+
+def test_missing_model_folder_is_not_looked_up_online(paths, backend, capsys):
+    assert infer(paths, "--model", "models/haru") == 1
+    assert backend.loads == [] and "no such model folder: models/haru" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("seed", ["-1", "18446744073709551616", "abc"])
+def test_bad_seed_is_a_usage_error(paths, backend, capsys, seed):
+    with pytest.raises(SystemExit) as stop:
+        infer(paths, f"--seed={seed}")
+    assert stop.value.code == 2 and "--seed: must be a whole number" in capsys.readouterr().err
+    assert backend.loads == []
+
+
+def test_largest_seed_is_accepted(paths, backend):
+    assert infer(paths, "--seed", 2**64 - 1) == 0
+    assert backend.requests[0][2] == 2**64 - 1

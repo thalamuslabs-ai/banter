@@ -64,3 +64,14 @@ def test_unreadable_file_is_an_error(tmp_path):
     with pytest.raises(AudioError, match="Permission denied") as error:
         load_user_audio(path)
     assert "afconvert" not in str(error.value)
+
+
+def test_quiet_voice_error_says_so(tmp_path):
+    with pytest.raises(AudioError, match=r"0\.0 seconds.*too quiet"):
+        load_voice(write(tmp_path / "v.wav", 0.001 * tone(10)))
+
+
+def test_silence_inside_a_voice_clip_does_not_count(tmp_path):
+    clip = np.concatenate([tone(1), np.zeros(5 * 24_000, np.float32), tone(1)])
+    with pytest.raises(AudioError, match=r"2\.0 seconds"):
+        load_voice(write(tmp_path / "v.wav", clip))

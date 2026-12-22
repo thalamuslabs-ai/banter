@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     infer.add_argument("--bits", type=int, choices=(8, 16), default=8, help="precision of the language model (default: 8)")
     infer.add_argument("--model", help="checkpoint directory (default: download Haru-4B)")
     infer.add_argument("--card", type=Path, help="text file describing the character")
-    infer.add_argument("--seed", type=int, help="make the run repeatable")
+    infer.add_argument("--seed", type=_seed, help="make the run repeatable")
     infer.add_argument("--realtime", action="store_true", help="feed the recording at the speed it was spoken")
     infer.add_argument("--stereo", action="store_true", help="write the user on the left and the model on the right")
     infer.add_argument("--report", type=Path, help="write timing and memory numbers as JSON")
@@ -40,11 +40,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _seed(text: str) -> int:
+    if not (text.isascii() and text.isdigit() and int(text) < 2**64):
+        raise argparse.ArgumentTypeError("must be a whole number between 0 and 2^64 - 1")
+    return int(text)
+
+
 def infer_command(args: argparse.Namespace) -> None:
     import soundfile as sf
 
     # Everything that can be wrong with the arguments is checked before the slow model load.
     _check_outputs(args)
+    if args.model and not Path(args.model).expanduser().is_dir():
+        raise CommandError(f"no such model folder: {args.model}")
     user = load_user_audio(args.input)
     voice = load_voice(args.voice)
     card = _read_card(args.card)

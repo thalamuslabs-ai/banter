@@ -42,6 +42,17 @@ def load_voice(path: Path) -> np.ndarray:
     from haru_mlx.audio import prepare_reference
 
     voice = prepare_reference(load_user_audio(path))
-    if len(voice) < MIN_VOICE_SECONDS * SAMPLE_RATE:
-        raise AudioError(f"{Path(path).name} needs at least {MIN_VOICE_SECONDS} seconds of speech")
+    seconds = _sound_seconds(voice)
+    if seconds < MIN_VOICE_SECONDS:
+        raise AudioError(
+            f"{Path(path).name} needs at least {MIN_VOICE_SECONDS} seconds of speech, found {seconds:.1f} seconds. "
+            "The clip may be too short or too quiet."
+        )
     return voice
+
+
+def _sound_seconds(audio: np.ndarray) -> float:
+    """Length of the parts louder than -45 dBFS, the level below which Haru trims silence."""
+    window = SAMPLE_RATE // 50
+    blocks = audio[: len(audio) // window * window].reshape(-1, window)
+    return float((np.sqrt(np.mean(blocks**2, axis=1)) > 10 ** (-45 / 20)).sum()) * window / SAMPLE_RATE
