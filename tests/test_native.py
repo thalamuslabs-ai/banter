@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 import banter
+from banter.helper import AudioHelper
 
 HELPER = Path(banter.__file__).parent / "bin" / "banter-audio"
 BLOCK = np.dtype([("queued", "<u4"), ("underrun", "<u4"), ("audio", "<f4", 480)])
@@ -60,3 +61,12 @@ def test_exits_when_stdin_closes(helper):
     assert helper.wait(timeout=5) == 0
     assert time.monotonic() - started < 1
     helper.stdin = None
+
+
+def test_python_side_drives_the_real_helper():
+    tone = 0.5 * np.sin(2 * np.pi * 440 * np.arange(4800) / 24_000 + 0.1).astype(np.float32)
+    with AudioHelper([str(HELPER), "--loopback"]) as audio_helper:
+        audio_helper.play(tone)
+        heard = np.concatenate([audio_helper.read().audio for _ in range(40)])
+    start = np.flatnonzero(heard)[0]
+    np.testing.assert_array_equal(heard[start : start + len(tone)], tone)

@@ -9,6 +9,7 @@ import numpy as np
 
 SAMPLE_RATE = 24_000
 MIN_VOICE_SECONDS = 3
+QUIET = 10 ** (-45 / 20)  # -45 dBFS, the level below which Haru trims silence
 
 
 class AudioError(ValueError):
@@ -52,7 +53,7 @@ def load_voice(path: Path) -> np.ndarray:
 
 
 def _sound_seconds(audio: np.ndarray) -> float:
-    """Length of the parts louder than -45 dBFS, the level below which Haru trims silence."""
+    """Length of the parts louder than ``QUIET``."""
     window = SAMPLE_RATE // 50
     blocks = audio[: len(audio) // window * window].reshape(-1, window)
-    return float((np.sqrt(np.mean(blocks**2, axis=1)) > 10 ** (-45 / 20)).sum()) * window / SAMPLE_RATE
+    return float((np.sqrt(np.mean(blocks**2, axis=1)) > QUIET).sum()) * window / SAMPLE_RATE
