@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import secrets
 import sys
 from importlib import metadata, resources
 from pathlib import Path
@@ -13,8 +15,13 @@ import numpy as np
 
 from .audio import AudioError, load_user_audio, load_voice
 from .backends.haru import REPO, REVISION, HaruBackend
+from .helper import AudioHelper, HelperError
 from .infer import run
+from .live import converse
 from .memory import MemoryMeter
+from .meter import Meter
+
+FULL_PRECISION_GB = 32  # a first guess: 16-bit Haru needs about 13 GB, and other apps need room too
 
 
 class CommandError(Exception):
@@ -24,6 +31,19 @@ class CommandError(Exception):
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="banter", description="Talk to full-duplex voice models on your Mac.")
     commands = parser.add_subparsers(title="commands", required=True, metavar="COMMAND")
+
+    live = commands.add_parser("run", help="talk to the model through your microphone and speakers")
+    live.add_argument("--voice", type=Path, required=True, help="developer option: clip of the voice the model speaks with")
+    live.add_argument(
+        "--bits", type=int, choices=(8, 16),
+        help=f"precision of the language model (default: 16 with {FULL_PRECISION_GB} GB of memory or more, otherwise 8)",
+    )
+    live.add_argument("--card", type=Path, help="text file describing the character")
+    live.add_argument("--seed", type=_seed, help="repeat the random choices of an earlier conversation (default: random)")
+    live.add_argument("--minutes", type=_minutes, default=60, help="stop after this long (default: 60)")
+    live.add_argument("--record", type=Path, metavar="WAV", help="save the conversation: you on the left, the model on the right")
+    live.add_argument("--report", type=Path, metavar="JSON", help="write timing and memory numbers as JSON")
+    live.set_defaults(command=run_command)
 
     infer = commands.add_parser("infer", help="play a recording to the model and save its reply")
     infer.add_argument("input", type=Path, help="recording of the user")
@@ -46,11 +66,90 @@ def _seed(text: str) -> int:
     return int(text)
 
 
+def _minutes(text: str) -> float:
+    try:
+        minutes = float(text)
+    except ValueError:
+        minutes = math.nan
+    if not (0 < minutes < math.inf):
+        raise argparse.ArgumentTypeError("must be a number above 0")
+    return minutes
+
+
+def run_command(args: argparse.Namespace) -> None:
+    _check_outputs(args.record, args.report, [args.voice, args.card])
+    voice = load_voice(args.voice)
+    card = _read_card(args.card)
+    helper = AudioHelper()
+    helper.check()  # before the slow model load
+
+    bits = args.bits or (16 if _memory_gb() >= FULL_PRECISION_GB else 8)
+    seed = secrets.randbelow(2**32) if args.seed is None else args.seed
+    settings = f"{bits}-bit, seed {seed}"
+    memory = MemoryMeter()
+    print(f"Loading the model, {settings} (the first run downloads about 10.5 GB)...", flush=True)
+    backend = _load_backend(None, bits)
+    memory.loaded()
+
+    text = []
+    meter = Meter(backend.budget_ms, sys.stdout)
+    recording = Recording(args.record, backend.sample_rate) if args.record else None
+
+    def on_frame(user, frame, mic):
+        if text:
+            meter.update(frame.ms, mic.queued_ms, frame.text)
+        else:  # frame 0: its time includes the prompt
+            meter.notice("Listening. Press Ctrl-C to stop")
+        text.append(frame.text)
+        if recording:
+            recording.add(user, frame.audio)
+
+    try:
+        result = converse(backend.session(voice, card, seed), backend, helper, on_frame, meter.notice, args.minutes * 60)
+    finally:
+        meter.close()
+        if recording:
+            recording.close()
+
+    timings = result.timings.report()
+    if args.report:
+        live = {name: getattr(result, name) for name in (
+            "underrun_ms", "early_underrun_ms", "delay_ms", "dropped_mic_ms", "stopped_by")}
+        _write_report(args.report, None, bits, seed, "".join(text).strip(), {**live, **timings, **memory.report()})
+    _print_timings(timings)
+    if args.record:
+        print(f"Conversation saved to {args.record}")
+    print(f"If it sounded bad, note these settings: {settings}")
+
+
+class Recording:
+    """Writes a conversation to disk as it happens, with both sides as they sounded together."""
+
+    def __init__(self, path: Path, sample_rate: int):
+        import soundfile as sf
+
+        self._file = sf.SoundFile(path, "w", sample_rate, channels=2)
+        self._waiting = np.zeros(0, np.float32)
+
+    def add(self, user: np.ndarray, reply: np.ndarray) -> None:
+        # A user frame is spoken while the model's previous frame plays.
+        if len(user):
+            self._file.write(np.stack([user, self._waiting], axis=1))
+        self._waiting = reply
+
+    def close(self) -> None:
+        self._file.close()
+
+
+def _memory_gb() -> float:
+    return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30
+
+
 def infer_command(args: argparse.Namespace) -> None:
     import soundfile as sf
 
     # Everything that can be wrong with the arguments is checked before the slow model load.
-    _check_outputs(args)
+    _check_outputs(args.output, args.report, [args.input, args.voice, args.card])
     if args.model and not Path(args.model).expanduser().is_dir():
         raise CommandError(f"no such model folder: {args.model}")
     user = load_user_audio(args.input)
@@ -71,39 +170,47 @@ def infer_command(args: argparse.Namespace) -> None:
     text = "".join(frame.text for frame in result.frames).strip()
     timings = result.timings.report()
     if args.report:
-        run_info = {
-            "model": args.model or REPO,
-            "revision": None if args.model else REVISION,
-            "versions": {name: metadata.version(name) for name in ("banter", "haru-speech-mlx", "mlx")},
-            "bits": args.bits,
-            "seed": args.seed,
-            "realtime": args.realtime,
-            "text": text,
-        }
-        args.report.write_text(json.dumps({**run_info, **timings, **memory.report()}, indent=2, ensure_ascii=False) + "\n")
+        extra = {"realtime": args.realtime, **timings, **memory.report()}
+        _write_report(args.report, args.model, args.bits, args.seed, text, extra)
+    _print_timings(timings)
+    print(f"Reply saved to {args.output}")
+    print(text)
+
+
+def _write_report(path: Path, model: str | None, bits: int, seed: int | None, text: str, extra: dict) -> None:
+    info = {
+        "model": model or REPO,
+        "revision": None if model else REVISION,
+        "versions": {name: metadata.version(name) for name in ("banter", "haru-speech-mlx", "mlx")},
+        "bits": bits,
+        "seed": seed,
+        "text": text,
+    }
+    path.write_text(json.dumps({**info, **extra}, indent=2, ensure_ascii=False) + "\n")
+
+
+def _print_timings(timings: dict) -> None:
     if timings["frames"]:
         print(
             f"{timings['frames']} frames: p50 {timings['p50']:.1f} ms, p99 {timings['p99']:.1f} ms, "
             f"budget {timings['budget_ms']:.0f} ms, missed {timings['miss_rate']:.1%}"
         )
-    print(f"Reply saved to {args.output}")
-    print(text)
 
 
-def _check_outputs(args: argparse.Namespace) -> None:
-    if args.output.suffix.lower() != ".wav":
-        raise CommandError(f"the output must be a .wav file: {args.output}")
-    outputs = [path for path in (args.output, args.report) if path]
+def _check_outputs(audio: Path | None, report: Path | None, inputs: list[Path | None]) -> None:
+    if audio and audio.suffix.lower() != ".wav":
+        raise CommandError(f"the output must be a .wav file: {audio}")
+    outputs = [path for path in (audio, report) if path]
     for path in outputs:
         if not path.parent.is_dir():
             raise CommandError(f"no such folder: {path.parent}")
         if path.is_dir() or not os.access(path if path.exists() else path.parent, os.W_OK):
             raise CommandError(f"cannot write to {path}")
-        for source in (args.input, args.voice, args.card):
+        for source in inputs:
             if source and path.exists() and source.exists() and path.samefile(source):
                 raise CommandError(f"{path} would overwrite an input file")
-    if len(outputs) == 2 and outputs[0].resolve() == outputs[1].resolve():
-        raise CommandError(f"the report would overwrite the reply: {args.output}")
+    if audio and report and audio.resolve() == report.resolve():
+        raise CommandError(f"the report would overwrite the audio: {audio}")
 
 
 def _read_card(path: Path | None) -> str:
@@ -128,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         args.command(args)
-    except (CommandError, AudioError) as error:
+    except (CommandError, AudioError, HelperError) as error:
         print(f"banter: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

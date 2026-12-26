@@ -15,7 +15,7 @@ class PlaybackBuffer:
 
     def __init__(self, sample_rate: int, start_ms: float = 80, max_ms: float = 400):
         self._lead_in = round(start_ms * sample_rate / 1000)
-        self._block = sample_rate // 50  # 20 ms
+        self._block = max(1, sample_rate // 50)  # 20 ms
         self._max_ms = max_ms
 
     def lead_in(self) -> np.ndarray:

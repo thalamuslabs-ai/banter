@@ -1,0 +1,122 @@
+"""A live conversation: microphone in, model, speakers out."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable
+
+import numpy as np
+
+from .backends.base import Backend, FrameOut, Session
+from .helper import AudioHelper, MicBlock
+from .playback import PlaybackBuffer
+from .timing import FrameTimings
+
+STALL_MS = 3000  # with more unheard microphone audio than this, skip to the present
+EARLY_MS = 5000  # gaps are expected while the delay settles
+NOTICE_MS = 10_000  # report late replies at most this often
+
+
+@dataclass
+class LiveResult:
+    timings: FrameTimings  # without frame 0, which includes the prompt
+    underrun_ms: float = 0  # silence played because a reply was late
+    early_underrun_ms: float = 0  # the part of it in the first 5 seconds
+    dropped_mic_ms: float = 0  # microphone audio the model never heard
+    delay_ms: float = 0  # from the end of your last frame to the start of its reply
+    stopped_by: str = "user"  # or "limit"
+
+
+def converse(
+    session: Session,
+    backend: Backend,
+    helper: AudioHelper,
+    on_frame: Callable[[np.ndarray, FrameOut, MicBlock], None],
+    on_notice: Callable[[str], None],
+    max_seconds: float = 3600,
+) -> LiveResult:
+    """Talk until Ctrl-C or the time limit. Starts and stops ``helper``.
+
+    ``on_frame`` gets the model's frame 0 with no user audio, then each user frame with the reply to it.
+    """
+    result = LiveResult(FrameTimings(backend.budget_ms))
+    try:
+        first = session.start()  # runs the prompt, so before the microphone opens
+        with helper:
+            _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, result)
+    except KeyboardInterrupt:
+        result.stopped_by = "user"
+    return result
+
+
+def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, result) -> None:
+    size, rate = backend.frame_samples, backend.sample_rate
+    frame_ms = 1000 * size / rate
+    limit = round(max_seconds * rate)
+    playback = PlaybackBuffer(rate)
+    status = _Status()
+    heard = np.zeros(0, np.float32)  # microphone audio that does not fill a frame yet
+    received = 0  # samples, including dropped ones
+    reported_underrun = 0.0
+    next_late_notice = 0.0
+
+    helper.play(playback.lead_in())
+    helper.play(first.audio)
+    on_frame(heard, first, MicBlock(heard, 0.0, 0.0))
+    while received < limit:
+        dropped = 0
+        if helper.pending_ms() > STALL_MS:
+            dropped, heard = len(heard), heard[:0]
+            while helper.pending_ms() > frame_ms:
+                dropped += len(helper.read().audio)
+            result.dropped_mic_ms += 1000 * dropped / rate
+        while len(heard) < size:
+            mic = helper.read()
+            heard = np.concatenate([heard, mic.audio])
+        user, heard = heard[:size], heard[size:]
+        received += dropped + size
+        now = 1000 * received / rate
+
+        result.underrun_ms, result.delay_ms = mic.underrun_ms, mic.queued_ms
+        if now <= EARLY_MS:
+            result.early_underrun_ms = mic.underrun_ms
+        late = mic.underrun_ms - reported_underrun
+        if dropped:
+            on_notice(f"the Mac was busy: skipped {dropped / rate:.1f} s of what you said")
+        elif late > 0 and now >= next_late_notice:
+            on_notice(f"a reply came {late:.0f} ms late; the delay is now {mic.queued_ms:.0f} ms")
+        if dropped or (late > 0 and now >= next_late_notice):
+            reported_underrun, next_late_notice = mic.underrun_ms, now + NOTICE_MS
+        for event in helper.events():
+            if message := status.message(event):
+                on_notice(message)
+
+        frame = session.step(user)
+        result.timings.record(frame.ms)
+        reply = playback.trim(frame.audio, mic.queued_ms)
+        if len(reply):
+            helper.play(reply)
+        on_frame(user, frame, mic)
+    result.stopped_by = "limit"
+
+
+class _Status:
+    """Turns helper events into messages, each only when something gets worse or changes."""
+
+    def __init__(self):
+        self._low_power = self._hot = False
+
+    def message(self, event: dict) -> str | None:
+        if event["event"] == "route_changed":
+            return f"now using {event['input']} (microphone) and {event['output']} (speakers)"
+        if event["event"] != "power":
+            return None
+        low_power, hot = event["low_power"], event["thermal"] in ("serious", "critical")
+        warn_power, warn_heat = low_power and not self._low_power, hot and not self._hot
+        self._low_power, self._hot = low_power, hot
+        messages = []
+        if warn_power:
+            messages.append("Low Power Mode is on, which can make replies late")
+        if warn_heat:
+            messages.append("the Mac is hot, which can make replies late")
+        return "; ".join(messages) or None

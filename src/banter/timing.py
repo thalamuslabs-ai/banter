@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from bisect import insort
 
 
 class FrameTimings:
@@ -10,16 +11,16 @@ class FrameTimings:
 
     def __init__(self, budget_ms: float):
         self.budget_ms = budget_ms
-        self._ms: list[float] = []
+        self._ms: list[float] = []  # sorted, so a live meter can ask for percentiles on every frame
 
     def record(self, ms: float) -> None:
-        self._ms.append(ms)
+        insort(self._ms, ms)
 
     def percentile(self, p: float) -> float:
         """Nearest-rank percentile, ``0 < p <= 1``."""
         if not self._ms:
             raise ValueError("no frames recorded")
-        return sorted(self._ms)[math.ceil(p * len(self._ms)) - 1]
+        return self._ms[math.ceil(p * len(self._ms)) - 1]
 
     @property
     def miss_rate(self) -> float:

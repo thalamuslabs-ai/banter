@@ -4,17 +4,35 @@ A local runtime for full-duplex voice models on Apple Silicon Macs. Early develo
 
 ## What works today
 
-`banter infer` plays a recording to Haru-4B and saves what the model answers. Live conversation is not built yet.
+- `banter run` lets you talk with Haru-4B through your Mac's microphone and speakers. It is new and still being tested.
+- `banter infer` plays a recording to Haru-4B and saves what the model answers.
 
 You need a Mac with Apple Silicon and [uv](https://docs.astral.sh/uv/). The first run downloads about 10.5 GB of weights.
 
+### Talk to it
+
+This needs the Command Line Tools (`xcode-select --install`) to build the audio helper.
+
 ```bash
 uv sync
+native/build.sh
+uv run banter run --voice voice.wav
+```
+
+- `--voice`: a clip with at least 3 seconds of speech from one person. Only use a voice you have the right to use. Its words can leak into the conversation, so pick a neutral topic.
+- `--bits 8` or `--bits 16`: the default is 16 on Macs with 32 GB of memory or more, otherwise 8.
+- `--record talk.wav`: save the conversation, with you on the left and the model on the right. Nothing is saved without it.
+- `--report talk.json`: save timing and memory numbers.
+- Some conversations sound noisy, depending on the random seed. The seed and precision are shown at the start and end: please include them if you report one.
+
+### Use a recording
+
+```bash
 uv run banter infer conversation.wav reply.wav --voice voice.wav --stereo --report report.json
 ```
 
 - `conversation.wav`: you talking, with pauses for the model to answer.
-- `--voice`: a clip with at least 3 seconds of speech from one person. Only use a voice you have the right to use.
+- `--voice`: as above.
 - `--bits 16`: use the published bfloat16 weights instead of 8-bit.
 - `--realtime`: feed the recording at the speed it was spoken, for realistic timings.
 
@@ -22,11 +40,11 @@ If a recording cannot be read, the error shows the command that converts it.
 
 ## Models
 
-**No model is live in banter yet.** Haru-4B will be the first. "Live" means you can talk to it through your Mac's microphone and speakers.
+**No model is fully live in banter yet.** Haru-4B will be the first: it runs live, but has not passed our tests. "Live" means you can talk to it through your Mac's microphone and speakers.
 
 | Model | Size | License | Status |
 | --- | --- | --- | --- |
-| [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | 🔨 **Live is being built.** Works with recordings today |
+| [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | 🔨 **Live is being tested.** Works with recordings today |
 | [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
 
 ### Not live yet

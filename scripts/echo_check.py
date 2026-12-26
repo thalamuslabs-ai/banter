@@ -2,6 +2,8 @@
 
 Developer tool. Stay quiet while it runs: it plays 20 s of speech twice through the default speakers and
 records the microphone, first without voice processing and then with it. Recordings stay in out/echo/.
+Without voice processing the helper sometimes fails to start with error -10875, because macOS is still attaching
+the microphone. Run the check again if that happens.
 
     uv run --no-project --python 3.12 --with mlx-whisper --with soundfile --with scipy \
         python scripts/echo_check.py out/synth_v.wav
