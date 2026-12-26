@@ -66,4 +66,6 @@ Checked on Dec 26, 2026, against each model's Hugging Face page. Sizes are appro
 ```bash
 uv run pytest              # seconds, no weights needed
 uv run pytest -m weights   # needs the weights and a GPU
+native/build.sh && uv run pytest -m native   # the audio helper; needs the Command Line Tools
+uv run pytest -m devices   # the audio helper with your microphone and speakers; silent
 ```
