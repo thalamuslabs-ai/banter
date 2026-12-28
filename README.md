@@ -1,3 +1,5 @@
+<img src=".github/logo.svg" alt="Banter, a parrot in headphones" width="160">
+
 # banter
 
 A local runtime for full-duplex voice models on Apple Silicon Macs. Early development.
