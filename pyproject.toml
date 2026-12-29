@@ -6,6 +6,8 @@ build-backend = "hatchling.build"
 name = "banter-voice"
 version = "0.1.0.dev0"
 description = "Local runtime for full-duplex voice models on Apple Silicon"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 classifiers = [
     "Operating System :: MacOS",

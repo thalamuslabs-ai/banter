@@ -95,3 +95,11 @@ uv run pytest -m weights   # needs the weights and a GPU
 native/build.sh && uv run pytest -m native   # the audio helper; needs the Command Line Tools
 uv run pytest -m devices   # the audio helper with your microphone and speakers; silent
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## License
+
+banter is under the [Apache License 2.0](LICENSE). The models have their own licenses, listed above.
