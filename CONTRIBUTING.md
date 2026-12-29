@@ -55,6 +55,10 @@ Please include tests, and test behavior rather than implementation. Run the grou
 | `uv run pytest -m devices` | the audio helper, a microphone and speakers | how audio devices are used |
 | `uv run pytest -m weights` | the Haru-4B weights (10.5 GB) | `backends/` |
 
+### Documentation
+
+The documentation is in `docs/`. Update it in the same pull request when you change what users see. The tests fail if an option or a report field is missing there.
+
 ### New dependencies
 
 Please add them sparingly. Explain why one is needed, and what you tried without it.
