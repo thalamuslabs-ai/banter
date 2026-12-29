@@ -1,0 +1,49 @@
+# Checks the documentation on every push. Mintlify's GitHub App publishes it from main.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  match-code:
+    name: Docs match the code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Without the model packages, which are for Macs only. These tests do not need them.
+      - run: uv venv --python 3.12
+      - run: uv pip install --no-deps --editable .
+      - run: uv pip install numpy pytest
+      - run: .venv/bin/python -m pytest tests/test_docs.py
+
+  build:
+    name: Docs build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MINT: npx --yes mint@4.3.206
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: $MINT validate
+      - run: $MINT broken-links --check-anchors
