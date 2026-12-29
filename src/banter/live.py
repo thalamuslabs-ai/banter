@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Callable
 
 import numpy as np
 
 from .backends.base import Backend, FrameOut, Session
-from .helper import AudioHelper, MicBlock
+from .helper import AudioHelper
 from .playback import PlaybackBuffer
 from .timing import FrameTimings
 
-STALL_MS = 3000  # with more unheard microphone audio than this, skip to the present
+STALL_MS = 1000  # with more unheard microphone audio than this, skip to the present
+FALLING_BEHIND_MS = 60_000  # skipping again within this time means the Mac cannot keep up
 EARLY_MS = 5000  # gaps are expected while the delay settles
 NOTICE_MS = 10_000  # report late replies at most this often
 
@@ -31,13 +33,14 @@ def converse(
     session: Session,
     backend: Backend,
     helper: AudioHelper,
-    on_frame: Callable[[np.ndarray, FrameOut, MicBlock], None],
+    on_frame: Callable[[np.ndarray, FrameOut, float], None],
     on_notice: Callable[[str], None],
     max_seconds: float = 3600,
 ) -> LiveResult:
     """Talk until Ctrl-C or the time limit. Starts and stops ``helper``.
 
-    ``on_frame`` gets the model's frame 0 with no user audio, then each user frame with the reply to it.
+    ``on_frame`` gets the model's frame 0 with no user audio, then each user frame with the reply to it
+    and the delay in ms.
     """
     result = LiveResult(FrameTimings(backend.budget_ms))
     try:
@@ -59,10 +62,11 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, res
     received = 0  # samples, including dropped ones
     reported_underrun = 0.0
     next_late_notice = 0.0
+    last_skip = -math.inf
 
     helper.play(playback.lead_in())
     helper.play(first.audio)
-    on_frame(heard, first, MicBlock(heard, 0.0, 0.0))
+    on_frame(heard, first, 0.0)
     while received < limit:
         dropped = 0
         if helper.pending_ms() > STALL_MS:
@@ -77,15 +81,24 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, res
         received += dropped + size
         now = 1000 * received / rate
 
-        result.underrun_ms, result.delay_ms = mic.underrun_ms, mic.queued_ms
+        # The reply to this frame plays after the audio that is queued now. Unheard audio has already used up time.
+        backlog = helper.pending_ms()
+        delay = backlog + helper.queued_ms()
+        result.underrun_ms, result.delay_ms = mic.underrun_ms, delay
         if now <= EARLY_MS:
             result.early_underrun_ms = mic.underrun_ms
         late = mic.underrun_ms - reported_underrun
+        # During a backlog the numbers still change with every frame, so wait until it is answered.
+        report_late = late > 0 and now >= next_late_notice and backlog <= frame_ms
         if dropped:
-            on_notice(f"the Mac was busy: skipped {dropped / rate:.1f} s of what you said")
-        elif late > 0 and now >= next_late_notice:
-            on_notice(f"a reply came {late:.0f} ms late; the delay is now {mic.queued_ms:.0f} ms")
-        if dropped or (late > 0 and now >= next_late_notice):
+            advice = ""
+            if now - last_skip < FALLING_BEHIND_MS:
+                advice = ". This Mac cannot keep up: close other apps, or use --bits 8 if you are on 16-bit"
+            last_skip = now
+            on_notice(f"the Mac was busy: skipped {dropped / rate:.1f} s of what you said{advice}")
+        elif report_late:
+            on_notice(f"a reply came {late:.0f} ms late; the delay is now {delay:.0f} ms")
+        if dropped or report_late:
             reported_underrun, next_late_notice = mic.underrun_ms, now + NOTICE_MS
         for event in helper.events():
             if message := status.message(event):
@@ -93,10 +106,10 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, res
 
         frame = session.step(user)
         result.timings.record(frame.ms)
-        reply = playback.trim(frame.audio, mic.queued_ms)
+        reply = playback.trim(frame.audio, delay)
         if len(reply):
             helper.play(reply)
-        on_frame(user, frame, mic)
+        on_frame(user, frame, delay)
     result.stopped_by = "limit"
 
 

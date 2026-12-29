@@ -95,9 +95,9 @@ def run_command(args: argparse.Namespace) -> None:
     meter = Meter(backend.budget_ms, sys.stdout)
     recording = Recording(args.record, backend.sample_rate) if args.record else None
 
-    def on_frame(user, frame, mic):
+    def on_frame(user, frame, delay_ms):
         if text:
-            meter.update(frame.ms, mic.queued_ms, frame.text)
+            meter.update(frame.ms, delay_ms, frame.text)
         else:  # frame 0: its time includes the prompt
             meter.notice("Listening. Press Ctrl-C to stop")
         text.append(frame.text)

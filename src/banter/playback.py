@@ -22,9 +22,9 @@ class PlaybackBuffer:
         """Silence to play before the first reply."""
         return np.zeros(self._lead_in, np.float32)
 
-    def trim(self, audio: np.ndarray, queued_ms: float) -> np.ndarray:
-        """``audio`` without its silent parts if too much is queued. Speech is never cut."""
-        if queued_ms <= self._max_ms:
+    def trim(self, audio: np.ndarray, delay_ms: float) -> np.ndarray:
+        """``audio`` without its silent parts if the delay is too long. Speech is never cut."""
+        if delay_ms <= self._max_ms:
             return audio
         blocks = [audio[i : i + self._block] for i in range(0, len(audio), self._block)]
         return np.concatenate([audio[:0], *(b for b in blocks if np.sqrt(np.mean(b**2)) > QUIET)])

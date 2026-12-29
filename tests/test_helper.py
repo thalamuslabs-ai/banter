@@ -100,3 +100,11 @@ def test_silent_helper_times_out():
         helper.read()
         with pytest.raises(HelperError, match="no audio"):
             helper.read(timeout=0.1)
+
+
+def test_queued_ms_is_from_the_newest_block():
+    with AudioHelper(FAKE) as helper:
+        assert helper.queued_ms() == 100
+        helper.play(np.zeros(480, np.float32))
+        wait_until(lambda: helper.pending_ms() == 40)
+        assert helper.queued_ms() == 0

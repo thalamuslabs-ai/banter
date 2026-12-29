@@ -37,6 +37,7 @@ class AudioHelper:
         self._command = command or [str(BINARY)]
         self._changed = threading.Condition()
         self._blocks: deque[bytes] = deque()
+        self._newest = bytes(BLOCK.itemsize)
         self._ended = False
         self._events: deque[dict] = deque()
         self._error: dict | None = None
@@ -85,6 +86,10 @@ class AudioHelper:
         """Microphone audio that arrived but was not read yet."""
         return len(self._blocks) * BLOCK_MS
 
+    def queued_ms(self) -> float:
+        """Reply audio waiting to be played now. In a backlog, the blocks being read hold older numbers."""
+        return 1000 * int(np.frombuffer(self._newest, BLOCK)[0]["queued"]) / SAMPLE_RATE
+
     def play(self, audio: np.ndarray) -> None:
         """Add mono audio to the end of the playback queue."""
         try:
@@ -126,6 +131,7 @@ class AudioHelper:
         while len(data := process.stdout.read(BLOCK.itemsize)) == BLOCK.itemsize:
             with self._changed:
                 self._blocks.append(data)
+                self._newest = data
                 self._changed.notify()
         with self._changed:
             self._ended = True

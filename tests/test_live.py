@@ -1,9 +1,12 @@
+import re
+from itertools import chain, repeat
+
 import numpy as np
 import pytest
 
 from banter.helper import HelperError
 from banter.live import converse
-from fakes import FakeBackend, FakeHelper
+from fakes import FakeBackend, FakeHelper, TimedHelper
 
 
 def talk(helper, on_step=None, **options):
@@ -55,10 +58,10 @@ def test_old_mic_audio_is_dropped_after_a_stall():
 
 
 def test_short_backlog_is_kept():
-    helper = FakeHelper(blocks=31)
-    stalls = iter([30])
+    helper = FakeHelper(blocks=11)
+    stalls = iter([10])
     result, frames, notices = talk(helper, on_step=lambda: helper.arrive(next(stalls, 0)))
-    assert len(frames) == 32 and result.dropped_mic_ms == 0 and notices == []
+    assert len(frames) == 12 and result.dropped_mic_ms == 0 and notices == []
 
 
 def test_late_reply_is_reported():
@@ -118,3 +121,42 @@ def test_device_and_power_changes_are_shown():
     _, _, notices = talk(helper, on_step=lambda: helper.new_events.extend([e] if (e := next(changes, None)) else []))
     assert len(notices) == 3
     assert "Low Power Mode" in notices[0] and "hot" in notices[1] and "AirPods" in notices[2]
+
+
+def talk_with_times(step_times, seconds):
+    """Talk on a simulated clock, where the next step takes ``next(step_times)`` ms."""
+    helper = TimedHelper()
+    result, frames, notices = talk(helper, on_step=lambda: helper.pass_time(next(step_times)), max_seconds=seconds)
+    shown = [delay for _, _, delay in frames[1:]]
+    return result, shown, helper.delays[2:], notices  # without the lead-in and frame 0
+
+
+def test_a_stall_of_a_few_seconds_leaves_no_long_delay():
+    steps = chain([50] * 10, [2500], repeat(50))
+    result, _, delays, notices = talk_with_times(steps, seconds=20)
+    assert delays[-1] < 500
+    assert result.dropped_mic_ms > 2000
+    assert len(notices) == 1 and "skipped" in notices[0]
+
+
+def test_shown_delay_includes_unheard_mic_audio():
+    # 125 ms of work for each 100 ms of audio.
+    result, shown, delays, _ = talk_with_times(repeat(125), seconds=20)
+    assert max(delays) > 500
+    # With nothing queued, the reply also waits for its own 125 ms of work, which is not known yet.
+    np.testing.assert_allclose(shown, delays, atol=125)
+    assert abs(result.delay_ms - delays[-1]) <= 125
+
+
+def test_late_notice_waits_until_the_backlog_is_answered():
+    steps = chain([50] * 10, [900], repeat(50))
+    _, _, delays, notices = talk_with_times(steps, seconds=20)
+    assert len(notices) == 1
+    shown = float(re.search(r"delay is now (\d+) ms", notices[0])[1])
+    assert abs(shown - delays[-1]) <= 100
+
+
+def test_a_mac_that_keeps_falling_behind_gets_advice():
+    _, _, _, notices = talk_with_times(repeat(125), seconds=30)
+    skipped = [notice for notice in notices if "skipped" in notice]
+    assert "--bits 8" not in skipped[0] and "--bits 8" in skipped[1]
