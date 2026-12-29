@@ -12,7 +12,7 @@ native/build.sh   # builds the audio helper; run it again after changing anythin
 uv run pytest
 ```
 
-The [README](README.md#talk-to-it) shows how to talk to a model.
+The [README](README.md#get-started) shows how to talk to a model.
 
 ## What helps most
 
