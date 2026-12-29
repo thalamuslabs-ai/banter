@@ -1,0 +1,25 @@
+---
+title: "Haru-4B"
+description: "The first model you can talk to in banter."
+---
+
+[Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) is a full-duplex voice model by Higurashi AI, under the Apache 2.0 license. banter runs it through its authors' MLX package, `haru-speech-mlx`, and downloads it the first time you use it.
+
+| | |
+| --- | --- |
+| Size | 4B |
+| Download | About 10.5 GB |
+| Precision | 16-bit (as published) or 8-bit |
+| Peak memory | 11.5 GB at 16-bit, 7.6 GB at 8-bit |
+
+banter always uses the same tested version of the weights.
+
+## Known limits
+
+Haru-4B is a pretrained research model, not an assistant.
+
+- **Interruptions:** it often keeps talking when you interrupt it.
+- **Content:** it can be wrong, reason poorly, and say rude or disturbing things.
+- **Sound:** it sometimes garbles words or starts with a distorted sound, depending on the random seed. Try again, or use another `--seed`.
+- **8-bit:** it answers more slowly and says less than at 16-bit.
+- **Long conversations:** in one 10-minute test at 8-bit, it almost stopped answering near the end.

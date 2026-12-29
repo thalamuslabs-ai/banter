@@ -1,0 +1,54 @@
+---
+title: "Voices and characters"
+description: "Choose the voice the model speaks with and who it plays."
+---
+
+## Voice
+
+`--voice` is a clip of the voice the model speaks with. Every command needs one: banter does not come with a voice yet.
+
+<Warning>
+Only use a voice you have the right to use, such as your own, or one whose owner agreed to it.
+</Warning>
+
+A good clip:
+
+- has one person speaking, clearly and without background noise
+- has at least 3 seconds of speech; banter uses at most the last 180 seconds
+- is about a neutral topic, because its words can leak into the conversation
+
+### Record a clip
+
+1. Open QuickTime Player and choose **File > New Audio Recording**.
+2. Record yourself, then save the file, for example as `voice.m4a`.
+3. Convert it:
+
+```bash
+afconvert -f WAVE -d LEI16@24000 -c 1 voice.m4a voice.wav
+```
+
+## Character
+
+`--card` is a text file that describes who the model plays. Without it, banter uses this one:
+
+```text
+You are the person described below, talking with the other person by voice.
+[Your Persona]
+Alex is friendly, curious and relaxed. Speaks in a natural, everyday way, keeps answers short, and asks questions when something sounds interesting.
+[Your Name]
+Alex
+[Your Backchannels]
+moderate
+[Relationship]
+They have not met before.
+[Situation]
+A casual phone call to get to know each other. There is no set topic.
+```
+
+To change it, save your own version and pass it:
+
+```bash
+uv run banter run --voice voice.wav --card card.txt
+```
+
+Haru-4B does not follow instructions the way an assistant does, so treat the card as a hint, not a rule.

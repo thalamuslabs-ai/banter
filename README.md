@@ -40,7 +40,7 @@ uv run banter run --voice voice.wav
 3. When you see `Listening`, start talking.
 4. Press Ctrl-C to stop. Do not use Ctrl-Z: it leaves the microphone on.
 
-See the [command line reference](docs/cli.md) for all options, and for playing a recording to the model instead.
+See the [command line reference](docs/cli.mdx) for all options, and for playing a recording to the model instead.
 
 ## Supported Macs
 
@@ -67,7 +67,7 @@ These are limits of Haru-4B:
 | [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | ✅ **Live**, early |
 | [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
 
-"Live" means you can talk to it through your Mac's microphone and speakers. We also keep a [list of other full-duplex models](docs/models.md) that do not work in banter yet.
+"Live" means you can talk to it through your Mac's microphone and speakers. We also keep a [list of other full-duplex models](docs/models.mdx) that do not work in banter yet.
 
 ## Privacy and voices
 
@@ -77,8 +77,8 @@ These are limits of Haru-4B:
 
 ## Documentation
 
-- [Command line reference](docs/cli.md)
-- [Other full-duplex models](docs/models.md)
+- [Command line reference](docs/cli.mdx)
+- [Other full-duplex models](docs/models.mdx)
 
 ## Community and support
 

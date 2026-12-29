@@ -1,0 +1,27 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "version": 2,
+  "name": "banter",
+  "description": "Talk with open voice models, right on your Mac.",
+  "colors": { "primary": "#000000", "light": "#FFFFFF", "dark": "#000000" },
+  "logo": { "light": "/images/logo.svg", "dark": "/images/logo.svg", "href": "https://banter.thalamuslabs.ai" },
+  "favicon": "/favicon.ico",
+  "appearance": { "default": "light", "strict": true },
+  "background": { "color": { "light": "#FFFFFF" } },
+  "fonts": {
+    "heading": { "family": "Nunito", "source": "/fonts/nunito.woff2", "format": "woff2", "weight": 800 },
+    "body": { "family": "Nunito", "source": "/fonts/nunito.woff2", "format": "woff2", "weight": 400 }
+  },
+  "navigation": {
+    "groups": [
+      { "group": "Get started", "pages": ["index", "quickstart", "supported-macs"] },
+      { "group": "Use banter", "pages": ["conversations", "recordings", "voices-and-characters"] },
+      { "group": "Models", "pages": ["haru-4b", "models"] },
+      { "group": "Reference", "pages": ["cli", "reports", "how-it-works"] },
+      { "group": "Help", "pages": ["troubleshooting", "privacy", "contributing"] }
+    ]
+  },
+  "navbar": { "links": [{ "label": "GitHub", "href": "https://github.com/thalamuslabs-ai/banter" }] },
+  "footer": { "socials": { "github": "https://github.com/thalamuslabs-ai/banter" } }
+}
