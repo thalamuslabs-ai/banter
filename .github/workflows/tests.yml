@@ -1,0 +1,33 @@
+# Runs the unit and audio helper tests on a Mac for every pull request and every commit on main.
+name: Unit and audio helper tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older run. Every commit on main keeps its own run.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Run tests (macOS)
+    runs-on: macos-15 # Apple Silicon, which the model packages need
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install the locked dependencies
+        run: uv sync --locked
+      - name: Build the audio helper
+        run: native/build.sh
+      # The other two groups need the 10.5 GB weights, or a microphone and speakers.
+      - name: Run the tests
+        run: uv run --locked pytest -m "not weights and not devices"
