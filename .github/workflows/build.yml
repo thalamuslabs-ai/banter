@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  build:
     name: Build wheel (macOS)
     runs-on: macos-15 # Apple Silicon, which the wheel is for
     timeout-minutes: 20
