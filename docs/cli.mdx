@@ -1,4 +1,7 @@
-# Command line
+---
+title: "Command line"
+description: "Every command and option in banter."
+---
 
 Run `uv run banter --help`, or `--help` after a command, for a short version of this page.
 
@@ -12,11 +15,11 @@ uv run banter run --voice voice.wav
 | --- | --- |
 | `--voice voice.wav` | Required. A clip of the voice the model speaks with: at least 3 seconds of speech from one person. |
 | `--bits 8` or `--bits 16` | Precision of the language model. The default is 16 on Macs with 32 GB of memory or more, otherwise 8. |
-| `--card card.txt` | A text file describing the character the model plays. |
+| `--card card.txt` | A text file describing the [character](/voices-and-characters#character) the model plays. |
 | `--seed 1234` | Repeat the random choices of an earlier conversation. The default is random. |
 | `--minutes 10` | Stop after this long. The default is 60. |
 | `--record talk.wav` | Save the conversation, with you on the left and the model on the right. |
-| `--report talk.json` | Save timing and memory numbers, the settings, and the text of what the model said. |
+| `--report talk.json` | Save timing and memory numbers, the settings, and the text of what the model said. See [reports](/reports). |
 
 ## `banter infer`: use a recording
 
@@ -37,3 +40,22 @@ uv run banter infer conversation.wav reply.wav --voice voice.wav --stereo --repo
 | `--stereo` | Save both sides: you on the left, the model on the right. |
 | `--realtime` | Feed the recording at the speed it was spoken, for realistic timings. |
 | `--model folder` | Load the model from a folder instead of downloading Haru-4B. |
+
+The recording and the reply are required. The reply must be a `.wav` file.
+
+## `banter --version`
+
+Prints the version of banter. Include it when you report a bug.
+
+## Files
+
+banter replaces a recording, reply or report that already exists. It refuses to overwrite one of its own inputs, and it does not create folders.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Finished, including a conversation you stopped with Ctrl-C |
+| 1 | Something went wrong. The message starts with `banter:` |
+| 2 | The command or an option is not valid |
+| 130 | You pressed Ctrl-C outside a conversation, such as while the model was loading |

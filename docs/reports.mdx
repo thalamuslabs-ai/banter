@@ -1,0 +1,58 @@
+---
+title: "Reports"
+description: "What is in the file that --report saves."
+---
+
+`--report` works with `banter run` and `banter infer`, and saves a JSON file.
+
+<Note>
+A report contains the text of what the model said. Check it before you share it.
+</Note>
+
+## Settings
+
+| Field | Meaning |
+| --- | --- |
+| `model`, `revision` | The model, and the exact version of its weights. With `--model`, the folder, and no revision |
+| `versions` | Versions of banter and the packages that run the model |
+| `bits` | Precision: 8 or 16 |
+| `seed` | The random seed. `null` if `banter infer` ran without `--seed` |
+| `text` | What the model said |
+| `realtime` | Only for `banter infer`: whether `--realtime` was on |
+
+## Timing
+
+Times are in milliseconds. The first frame is left out, because it includes preparing the model.
+
+| Field | Meaning |
+| --- | --- |
+| `frames` | Number of frames measured |
+| `budget_ms` | Time available for each frame |
+| `p50`, `p95`, `p99` | 50%, 95% and 99% of frames took this long or less |
+| `max_ms` | The slowest frame |
+| `miss_rate` | Share of frames over the budget, from 0 to 1 |
+
+## Live conversation
+
+Only for `banter run`.
+
+| Field | Meaning |
+| --- | --- |
+| `underrun_ms` | Total silence played because replies came late |
+| `early_underrun_ms` | The part of it in the first 5 seconds, while the delay settles |
+| `delay_ms` | The last measured delay, from the end of a frame you spoke to the start of the model's sound for it |
+| `dropped_mic_ms` | Microphone sound that was skipped, so the model never heard it |
+| `stopped_by` | `user` or `limit` (the time set with `--minutes`) |
+
+## Memory
+
+Sizes are in bytes, as MLX counts them.
+
+| Field | Meaning |
+| --- | --- |
+| `chip` | Your Mac's chip |
+| `load_peak_bytes` | Highest use while loading the model |
+| `steady_bytes` | Use after loading |
+| `run_peak_bytes` | Highest use while running |
+| `run_cache_bytes` | Freed memory that MLX still holds, not included in the peak |
+| `working_set_limit_bytes` | The most GPU memory macOS recommends on your Mac |

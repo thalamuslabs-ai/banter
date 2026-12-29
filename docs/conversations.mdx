@@ -1,0 +1,54 @@
+---
+title: "Have a conversation"
+description: "Talk to a model through your microphone and speakers."
+---
+
+```bash
+uv run banter run --voice voice.wav
+```
+
+banter checks the microphone, loads the model and then listens. You can talk at any time, also while the model is speaking. Echo cancellation keeps the model from hearing itself through your speakers.
+
+Press Ctrl-C to stop. A conversation also stops by itself after 60 minutes, or after the time you set with `--minutes`.
+
+<Warning>
+Do not stop banter with Ctrl-Z. It pauses banter but leaves the microphone on, until you type `fg` or end banter.
+</Warning>
+
+## What you see
+
+The model's words appear as it says them. Below them is a status line:
+
+```text
+53 ms  p50 53  p99 55  budget 133  delay 91 ms
+```
+
+| Part | Meaning |
+| --- | --- |
+| `53 ms` | Time the model took for the latest frame of sound |
+| `p50`, `p99` | Half, and 99%, of all frames so far took this long or less |
+| `budget` | Time available for each frame. Above it, replies start to come late |
+| `delay` | Time from the end of a frame you spoke to the start of the model's sound for it |
+
+Messages in square brackets tell you about changes, such as new audio devices or a late reply. [Troubleshooting](/troubleshooting#messages-during-a-conversation) explains them.
+
+## Save it
+
+```bash
+uv run banter run --voice voice.wav --record talk.wav --report talk.json
+```
+
+- `--record` saves both sides: you on the left, the model on the right.
+- `--report` saves timing, memory and settings, and the text of what the model said. See [reports](/reports).
+
+Without these options, banter saves nothing from the conversation. If a file with that name exists, banter replaces it.
+
+## Repeat the random choices
+
+Models make random choices, and some conversations sound better than others. banter shows the precision and seed at the start and end:
+
+```text
+If it sounded bad, note these settings: 16-bit, seed 3865236537
+```
+
+Use the same ones again with `--bits 16 --seed 3865236537`. The conversation will still differ, because you will not say exactly the same thing.

@@ -1,0 +1,20 @@
+---
+title: "Privacy and security"
+description: "What happens to your voice and your conversations."
+---
+
+- **Your audio stays on your Mac.** The model runs there, and banter does not send your audio anywhere.
+- **Nothing from a conversation is saved unless you ask.** `--record` saves the sound of both sides. `--report` saves what the model said, as text.
+- **banter uses the internet for the model.** It gets the weights from Hugging Face.
+
+Recordings and reports are ordinary, unencrypted files. Delete the ones you no longer need.
+
+## The microphone
+
+macOS asks before your terminal app can use the microphone. You can change this in **System Settings > Privacy & Security > Microphone**.
+
+The microphone is on during a conversation, and goes off when you stop with Ctrl-C. If you press Ctrl-Z, it stays on until you type `fg` or end banter.
+
+## Report a security problem
+
+Please do not open a public issue. [Report it privately on GitHub](https://github.com/thalamuslabs-ai/banter/security/advisories/new). The [security policy](https://github.com/thalamuslabs-ai/banter/blob/main/SECURITY.md) says what to include.

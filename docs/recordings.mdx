@@ -1,0 +1,33 @@
+---
+title: "Use a recording"
+description: "Play a recording to a model and save what it answers."
+---
+
+`banter infer` plays a recording to the model instead of using your microphone and speakers. It is useful for comparing settings on the same input.
+
+```bash
+uv run banter infer conversation.wav reply.wav --voice voice.wav
+```
+
+- `conversation.wav` is you talking, with pauses for the model to answer.
+- `reply.wav` is what the model answers. It is about as long as your recording, so add silence at the end if the model needs time to finish. If the file exists, banter replaces it.
+
+banter also prints what the model said.
+
+## Useful options
+
+| To | Add |
+| --- | --- |
+| Hear both sides, you on the left and the model on the right | `--stereo` |
+| Get the same random choices each time | `--seed 1234` |
+| Use the published 16-bit weights | `--bits 16` |
+| Measure timings as in a live conversation | `--realtime` |
+| Save timing and memory numbers | `--report report.json` |
+
+<Note>
+`banter infer` uses 8-bit unless you ask for 16-bit. `banter run` chooses by your Mac's memory. Set `--bits` when you compare the two.
+</Note>
+
+## File formats
+
+WAV, FLAC and Ogg files work, at any sample rate, in mono or stereo. If banter cannot read a file, the error shows the command that converts it. The reply is always a `.wav` file.

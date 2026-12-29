@@ -1,0 +1,19 @@
+---
+title: "How it works"
+description: "What happens between your microphone and your speakers."
+---
+
+Many voice tools chain three steps: speech to text, a language model, and text to speech. A full-duplex model does it all itself. It takes in sound and produces sound the whole time, so it can listen while it speaks.
+
+banter has two parts:
+
+- **The audio helper**, a small native program, handles the microphone and speakers. It uses macOS voice processing to cancel echo, so the model does not hear itself. It also carries on when your audio devices change.
+- **The runtime**, in Python, passes sound between the helper and the model. The model runs on your Mac's GPU with [MLX](https://github.com/ml-explore/mlx).
+
+## Keeping up with you
+
+Sound moves in frames. For Haru-4B, a frame is 133 ms long, so the model must finish each one in less than 133 ms.
+
+- banter keeps a short buffer of the model's sound, starting at 80 ms, to hide small variations.
+- If a reply comes late, you hear a short gap and the delay grows. When the delay is over 400 ms, banter shortens silent parts of the model's sound to catch up. It does not cut speech.
+- If more than 1 second of your speech is waiting, banter skips to the present and tells you how much it skipped.

@@ -1,0 +1,64 @@
+---
+title: "Quickstart"
+description: "Install banter and have your first conversation."
+---
+
+## Before you start
+
+You need:
+
+- a Mac with Apple Silicon and macOS 14 or later (see [supported Macs](/supported-macs))
+- [uv](https://docs.astral.sh/uv/)
+- the Command Line Tools, to build the audio helper: `xcode-select --install`
+- about 11 GB of free disk space for the model
+
+## Install
+
+```bash
+git clone https://github.com/thalamuslabs-ai/banter.git
+cd banter
+uv sync
+native/build.sh
+```
+
+Run the commands in these docs from the `banter` folder.
+
+## Have a conversation
+
+<Steps>
+<Step title="Get a voice clip">
+The model needs a clip of the voice it will speak with: at least 3 seconds of speech from one person. Only use a voice you have the right to use. [How to record one](/voices-and-characters#record-a-clip).
+</Step>
+<Step title="Start banter">
+
+```bash
+uv run banter run --voice voice.wav
+```
+
+If macOS asks, allow your terminal app to use the microphone. The first run then downloads about 10.5 GB of weights.
+</Step>
+<Step title="Talk">
+Start talking when you see `[Listening. Press Ctrl-C to stop]`. The model's words appear as it speaks.
+</Step>
+<Step title="Stop">
+Press Ctrl-C. Do not use Ctrl-Z: it leaves the microphone on.
+</Step>
+</Steps>
+
+Something not working? See [troubleshooting](/troubleshooting).
+
+## Update
+
+```bash
+git pull
+uv sync
+native/build.sh
+```
+
+## Uninstall
+
+Delete the `banter` folder. The model is stored separately, by default in the Hugging Face cache:
+
+```bash
+rm -r ~/.cache/huggingface/hub/models--higurashi-ai--Haru-4B
+```

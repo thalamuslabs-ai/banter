@@ -1,0 +1,45 @@
+---
+title: "Troubleshooting"
+description: "Messages you may see, and what to do about them."
+---
+
+## banter does not start
+
+| Message | What to do |
+| --- | --- |
+| `the audio helper is missing` | Run `native/build.sh` from the `banter` folder |
+| `microphone access is off` | Allow your terminal app in **System Settings > Privacy & Security > Microphone**, then try again |
+| `no microphone found` | Connect a microphone, or choose one in **System Settings > Sound** |
+| `needs at least 3 seconds of speech` | Use a longer or louder [voice clip](/voices-and-characters#voice) |
+| `cannot read ... Convert it first` | Run the `afconvert` command that the message shows, and use the new file |
+| `cannot load the model` | The message gives the reason. If it is about the network, check your connection and run the command again |
+| `no such folder` | Create the folder first: banter does not create it |
+
+## Messages during a conversation
+
+| Message | Meaning |
+| --- | --- |
+| `now using ... (microphone) and ... (speakers)` | Your audio devices changed, and banter switched to them |
+| `a reply came ... ms late` | You may have heard a gap. If it happens often, close other apps |
+| `the Mac was busy: skipped ... s of what you said` | The model did not hear that part, so say it again |
+| `This Mac cannot keep up` | Close other apps, or use `--bits 8` if you are on 16-bit |
+| `Low Power Mode is on` | Turn it off in **System Settings > Battery** |
+| `the Mac is hot` | Let it cool down, and close other heavy apps |
+
+## The model behaves oddly
+
+Talking over you, wrong or rude answers, garbled words and long silences are [known limits of Haru-4B](/haru-4b#known-limits). A new conversation uses a new seed and may go better.
+
+## The microphone stays on
+
+This happens if you press Ctrl-Z. Type `fg` to return to banter, then press Ctrl-C.
+
+## Report a problem
+
+[Open an issue](https://github.com/thalamuslabs-ai/banter/issues) and include:
+
+- your Mac's chip and memory, and the macOS version
+- the output of `uv run banter --version`
+- the precision and seed that banter shows at the start and end
+
+A `--record` file contains your voice, and a `--report` file contains what the model said. Check both before you share them. For a security problem, see [privacy and security](/privacy#report-a-security-problem) instead.
