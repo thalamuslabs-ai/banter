@@ -6,10 +6,10 @@ A local runtime for full-duplex voice models on Apple Silicon Macs. Early develo
 
 ## What works today
 
-- `banter run` lets you talk with Haru-4B through your Mac's microphone and speakers. It is new and still being tested.
+- `banter run` lets you talk with Haru-4B through your Mac's microphone and speakers.
 - `banter infer` plays a recording to Haru-4B and saves what the model answers.
 
-You need a Mac with Apple Silicon and [uv](https://docs.astral.sh/uv/). The first run downloads about 10.5 GB of weights.
+You need a Mac with Apple Silicon, macOS 14 or later, and [uv](https://docs.astral.sh/uv/). The first run downloads about 10.5 GB of weights.
 
 ### Talk to it
 
@@ -42,12 +42,18 @@ If a recording cannot be read, the error shows the command that converts it.
 
 ## Models
 
-**No model is fully live in banter yet.** Haru-4B will be the first: it runs live, but has not passed our tests. "Live" means you can talk to it through your Mac's microphone and speakers.
+**Haru-4B is the first live model.** "Live" means you can talk to it through your Mac's microphone and speakers.
 
 | Model | Size | License | Status |
 | --- | --- | --- | --- |
-| [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | 🔨 **Live is being tested.** Works with recordings today |
+| [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | ✅ **Live**, early: see the known limits below |
 | [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
+
+### Known limits of Haru-4B
+
+- It often keeps talking when you interrupt it, and it can say things that are wrong or rude. It is a research model, not an assistant.
+- It answers more slowly and says less at 8-bit. In one 10-minute test it almost stopped answering near the end.
+- Tested on one Mac (M5 Pro), with the built-in microphone and speakers. Headphones have not been tested in a real conversation yet.
 
 ### Not live yet
 
