@@ -10,6 +10,7 @@ import pytest
 import banter
 from banter.helper import AudioHelper
 
+ROOT = Path(__file__).parents[1]
 HELPER = Path(banter.__file__).parent / "bin" / "banter-audio"
 BLOCK = np.dtype([("queued", "<u4"), ("underrun", "<u4"), ("audio", "<f4", 480)])
 
@@ -70,3 +71,18 @@ def test_python_side_drives_the_real_helper():
         heard = np.concatenate([audio_helper.read().audio for _ in range(40)])
     start = np.flatnonzero(heard)[0]
     np.testing.assert_array_equal(heard[start : start + len(tone)], tone)
+
+
+def test_restart_after_a_device_change(tmp_path):
+    """Starting again must wait until the notification is handled, and be retried while a device settles."""
+    sources = [ROOT / "native/banter-audio/Restarter.swift", ROOT / "tests/native/restarter_test.swift"]
+    program = tmp_path / "restarter"
+    subprocess.run(["swiftc", "-swift-version", "5", "-parse-as-library", *sources, "-o", program], check=True)
+    result = subprocess.run([program], capture_output=True, text=True, timeout=30, check=True)
+    assert result.stdout.splitlines() == [
+        "later: returned attempt done",
+        "once: attempt done",
+        "retries: attempt attempt attempt ok",
+        "gives-up: attempt failed",
+        "again: attempt done attempt done",
+    ]

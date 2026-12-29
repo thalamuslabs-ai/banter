@@ -13,6 +13,7 @@ final class Engine {
     private var engine = AVAudioEngine()
     private var capture: Capture?
     private var observer: NSObjectProtocol?
+    private var restarter: Restarter?
 
     /// `playback` is emptied by the speakers and `microphone` filled, both at 24 kHz.
     init(playback: SampleQueue, microphone: SampleQueue, voiceProcessing: Bool) {
@@ -21,20 +22,18 @@ final class Engine {
         self.voiceProcessing = voiceProcessing
     }
 
-    /// Call on the main thread. `onRouteChange` runs there after moving to other devices.
+    /// Call on the main thread. `onRouteChange` runs there after moving to other devices, or failing to.
     func start(onRouteChange: @escaping (Error?) -> Void) throws {
         try build()
+        // Python waits 8 s for microphone audio, so give up well before that.
+        let restarter = Restarter(every: 0.3, giveUpAfter: 4, attempt: { [weak self] in try self?.build() }, done: onRouteChange)
+        self.restarter = restarter
         observer = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main
         ) { [weak self] note in
             // The engine stops itself when its devices change. Our own restart also sends this, while running.
             guard let self, note.object as? AVAudioEngine === self.engine, !self.engine.isRunning else { return }
-            do {
-                try self.build()
-                onRouteChange(nil)
-            } catch {
-                onRouteChange(error)
-            }
+            restarter.request()
         }
     }
 

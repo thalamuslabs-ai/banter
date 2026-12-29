@@ -72,7 +72,7 @@ class AudioHelper:
     def __exit__(self, *_) -> None:
         self._stop()
 
-    def read(self, timeout: float = 5.0) -> MicBlock:
+    def read(self, timeout: float = 8.0) -> MicBlock:
         """The next 20 ms from the microphone. The default allows for a slow change of devices."""
         self._wait_for_block(timeout)
         block = np.frombuffer(self._blocks.popleft(), BLOCK)[0]
