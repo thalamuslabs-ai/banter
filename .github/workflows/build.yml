@@ -1,0 +1,32 @@
+# Builds the wheel, installs it like a user and starts it on a Mac for every pull request and every commit on main.
+name: Build and install wheel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older run. Every commit on main keeps its own run.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build wheel (macOS)
+    runs-on: macos-15 # Apple Silicon, which the wheel is for
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Build the audio helper
+        run: native/build.sh
+      - name: Build the wheel
+        run: uv build --wheel
+      - name: Install the wheel like a user and start it
+        run: scripts/smoke_wheel.sh dist/*.whl

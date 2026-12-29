@@ -1,5 +1,5 @@
-# Tests, builds and installs banter on a Mac for every pull request and every commit on main.
-name: Tests
+# Runs the unit and audio helper tests on a Mac for every pull request and every commit on main.
+name: Unit and audio helper tests
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   test:
-    name: Test and build
+    name: Run tests (macOS)
     runs-on: macos-15 # Apple Silicon, which the model packages need
     timeout-minutes: 20
     steps:
@@ -31,7 +31,3 @@ jobs:
       # The other two groups need the 10.5 GB weights, or a microphone and speakers.
       - name: Run the tests
         run: uv run --locked pytest -m "not weights and not devices"
-      - name: Build the wheel
-        run: uv build --wheel
-      - name: Install the wheel like a user and start it
-        run: scripts/smoke_wheel.sh dist/*.whl
