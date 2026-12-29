@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "banter"
+name = "banter-voice"
 version = "0.1.0.dev0"
 description = "Local runtime for full-duplex voice models on Apple Silicon"
 requires-python = ">=3.11"
@@ -30,6 +30,8 @@ environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/banter"]
+
+[tool.hatch.build.targets.wheel.hooks.custom]  # hatch_build.py
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

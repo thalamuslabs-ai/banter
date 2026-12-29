@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>dev.banter.audio</string>
+	<string>ai.thalamuslabs.banter.audio</string>
 	<key>CFBundleName</key>
 	<string>banter</string>
 	<key>NSMicrophoneUsageDescription</key>

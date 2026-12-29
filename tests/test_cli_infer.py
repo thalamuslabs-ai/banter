@@ -54,7 +54,7 @@ def test_writes_reply_and_report(paths, backend):
     assert (report["frames"], report["bits"], report["realtime"], report["text"]) == (2, 8, False, "hi 1 2")
     assert report["working_set_limit_bytes"] > 0 and report["chip"].startswith("Apple")
     assert report["seed"] == 7 and report["revision"] == REVISION
-    assert set(report["versions"]) == {"banter", "haru-speech-mlx", "mlx"} and all(report["versions"].values())
+    assert set(report["versions"]) == {"banter-voice", "haru-speech-mlx", "mlx"} and all(report["versions"].values())
     assert backend.loads == [(None, 8)]
     voice, card, seed = backend.requests[0]
     assert len(voice) == 4 * 24_000 and "[Your Persona]" in card and seed == 7

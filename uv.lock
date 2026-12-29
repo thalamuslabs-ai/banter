@@ -23,7 +23,7 @@ wheels = [
 ]
 
 [[package]]
-name = "banter"
+name = "banter-voice"
 version = "0.1.0.dev0"
 source = { editable = "." }
 dependencies = [

@@ -21,6 +21,7 @@ from .live import converse
 from .memory import MemoryMeter
 from .meter import Meter
 
+PACKAGE = "banter-voice"  # the name on PyPI; "banter" was taken
 FULL_PRECISION_GB = 32  # a first guess: 16-bit Haru needs about 13 GB, and other apps need room too
 
 
@@ -30,6 +31,7 @@ class CommandError(Exception):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="banter", description="Talk to full-duplex voice models on your Mac.")
+    parser.add_argument("--version", action="version", version=f"banter {metadata.version(PACKAGE)}")
     commands = parser.add_subparsers(title="commands", required=True, metavar="COMMAND")
 
     live = commands.add_parser("run", help="talk to the model through your microphone and speakers")
@@ -181,7 +183,7 @@ def _write_report(path: Path, model: str | None, bits: int, seed: int | None, te
     info = {
         "model": model or REPO,
         "revision": None if model else REVISION,
-        "versions": {name: metadata.version(name) for name in ("banter", "haru-speech-mlx", "mlx")},
+        "versions": {name: metadata.version(name) for name in (PACKAGE, "haru-speech-mlx", "mlx")},
         "bits": bits,
         "seed": seed,
         "text": text,
