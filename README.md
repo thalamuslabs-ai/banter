@@ -18,7 +18,7 @@ You need:
 - a Mac with Apple Silicon and macOS 14 or later
 - [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new Terminal window
 - the Command Line Tools (`xcode-select --install`), to build the audio helper
-- about 15 GB of free disk space: the model alone takes 10.5 GB
+- about 15 GB of free disk space, so the 10.5 GB model and everything it needs fit comfortably
 
 ```bash
 git clone https://github.com/thalamuslabs-ai/banter.git
@@ -50,8 +50,6 @@ See the [command line reference](https://docs.banter.thalamuslabs.ai/cli) for al
 | --- | --- | --- | --- |
 | 32 GB or more | 16-bit | 11.5 GB | Better conversations |
 | Less than 32 GB | 8-bit | 7.6 GB | Answers more slowly and says less |
-
-We test on M1 Pro and M5 Pro chips with at least 32 GB of memory. Macs with less memory, and headphones, still need testing.
 
 ## Known limits
 
