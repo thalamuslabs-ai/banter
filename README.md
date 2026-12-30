@@ -16,9 +16,9 @@ banter runs full-duplex voice models: they listen while they speak, like a perso
 You need:
 
 - a Mac with Apple Silicon and macOS 14 or later
-- [uv](https://docs.astral.sh/uv/)
+- [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new Terminal window
 - the Command Line Tools (`xcode-select --install`), to build the audio helper
-- about 11 GB of free disk space for the model
+- about 15 GB of free disk space: the model alone takes 10.5 GB
 
 ```bash
 git clone https://github.com/thalamuslabs-ai/banter.git
@@ -28,6 +28,8 @@ native/build.sh
 ```
 
 ## Get started
+
+banter does not come with a voice yet, so you need a short clip of one. [Record a clip](https://docs.banter.thalamuslabs.ai/voices-and-characters#record-a-clip) and save it as `voice.wav` in the `banter` folder. Then run:
 
 ```bash
 uv run banter run --voice voice.wav
@@ -49,7 +51,7 @@ See the [command line reference](https://docs.banter.thalamuslabs.ai/cli) for al
 | 32 GB or more | 16-bit | 11.5 GB | Better conversations |
 | Less than 32 GB | 8-bit | 7.6 GB | Answers more slowly and says less |
 
-So far banter has been tested on one Mac, an M5 Pro with 64 GB, using the built-in microphone and speakers. We have not tested Macs with less memory, or headphones in a real conversation.
+So far banter has been tested on two Macs: an M5 Pro with 64 GB, and an M1 Pro with 32 GB in one 2-minute conversation. The M5 Pro tests used the built-in microphone and speakers. We have not tested Macs with less memory, or headphones in a real conversation.
 
 ## Known limits
 
@@ -89,6 +91,16 @@ The full documentation is at [docs.banter.thalamuslabs.ai](https://docs.banter.t
 Found a bug, or want to suggest a model? [Open an issue](https://github.com/thalamuslabs-ai/banter/issues). For a bug, include your Mac's chip and memory, the macOS version, and the precision and seed that banter prints.
 
 To report a security problem, see [SECURITY.md](SECURITY.md) instead.
+
+## Help us test
+
+Results from other Macs help a lot. Have a two-minute conversation and save a report:
+
+```bash
+uv run banter run --voice voice.wav --minutes 2 --report report.json
+```
+
+The [tester guide](https://claude.ai/artifact/K9StaS4SGaUu8kXdgt5o3D) shows what to say, what is normal and what to send back. You have already installed banter, so start at "What to try". The report contains what the model said, so check it before you share it.
 
 ## Contributing
 
