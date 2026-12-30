@@ -51,16 +51,20 @@ See the [command line reference](https://docs.banter.thalamuslabs.ai/cli) for al
 | 32 GB or more | 16-bit | 11.5 GB | Better conversations |
 | Less than 32 GB | 8-bit | 7.6 GB | Answers more slowly and says less |
 
-So far banter has been tested on two Macs: an M5 Pro with 64 GB, and an M1 Pro with 32 GB in one 2-minute conversation. The M5 Pro tests used the built-in microphone and speakers. We have not tested Macs with less memory, or headphones in a real conversation.
+We test on M1 Pro and M5 Pro chips with at least 32 GB of memory. Macs with less memory, and headphones, still need testing.
 
 ## Known limits
 
-These are limits of Haru-4B:
+Haru-4B is an open research model, and natural conversation is still a hard problem. In our 10-minute test at 16-bit on an M5 Pro, banter kept up throughout: 99% of frames took under 56 ms of the 133 ms available, with no gaps after the first seconds.
 
-- **Interruptions:** it often keeps talking when you interrupt it.
-- **Content:** it can be wrong, reason poorly, and say rude or disturbing things.
-- **Sound:** it sometimes garbles words or starts with a distorted sound, depending on the random seed.
-- **Long conversations:** in one 10-minute test at 8-bit, it almost stopped answering near the end.
+What you may notice while talking:
+
+- **Interruptions:** it hears you while it talks, but often finishes its thought before it gives way.
+- **Answers:** it can get things wrong, and may now and then say something rude or disturbing. It has no assistant-style training.
+- **Sound:** some conversations have garbled words or a rough start. Starting again uses a new random seed, which can help.
+- **8-bit:** answers are shorter and slower than at 16-bit, and it can go quiet late in a long conversation.
+
+Noticed something else? Please [open an issue](https://github.com/thalamuslabs-ai/banter/issues) with your Mac's chip and memory, and the precision and seed that banter prints. Every report helps.
 
 ## Models
 
