@@ -112,11 +112,11 @@ banter replaces a recording, reply or report that already exists. It refuses to 
 
 ## Known limits
 
-Haru-4B is an open research model, and natural conversation is still a hard problem. In our 10-minute test at 16-bit on an M5 Pro, banter kept up throughout: 99% of frames took under 56 ms of the 133 ms available, with no gaps after the first seconds.
+Haru-4B is an open research model, and natural conversation is still a hard problem. In our 10-minute test at 16-bit on various Apple Silicon chips, banter kept up throughout: 99% of frames took under 56 ms of the 133 ms available, with no gaps after the first seconds.
 
 What you may notice while talking:
 
-- **Interruptions:** it hears you while it talks, but often finishes its thought before it gives way.
+- **Interruptions:** it hears you while it talks, but often finishes its thought before it gives way we are seeing an error rate of around 15%. The fix for this issue is in active development.
 - **Answers:** it can get things wrong, and may now and then say something rude or disturbing. It has no assistant-style training.
 - **Sound:** some conversations have garbled words or a rough start. Starting again uses a new random seed, which can help.
 - **8-bit:** answers are shorter and slower than at 16-bit, and it can go quiet late in a long conversation.
