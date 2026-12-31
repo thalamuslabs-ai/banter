@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "banter-voice"
-version = "0.1.0.dev0"
+version = "0.1.0a1"
 description = "Local runtime for full-duplex voice models on Apple Silicon"
 readme = "README.md"
 keywords = ["voice", "speech", "full-duplex", "mlx", "apple-silicon"]
@@ -13,7 +13,6 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 classifiers = [
     "Operating System :: MacOS",
-    "Private :: Do Not Upload",
 ]
 dependencies = [
     "haru-speech-mlx==0.2.1",
