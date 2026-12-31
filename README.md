@@ -16,9 +16,9 @@ banter runs full-duplex voice models: they listen while they speak, like a perso
 You need:
 
 - a Mac with Apple Silicon and macOS 14 or later
-- [uv](https://docs.astral.sh/uv/)
+- [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new Terminal window
 - the Command Line Tools (`xcode-select --install`), to build the audio helper
-- about 11 GB of free disk space for the model
+- about 15 GB of free disk space, so the 10.5 GB model and everything it needs fit comfortably
 
 ```bash
 git clone https://github.com/thalamuslabs-ai/banter.git
@@ -28,6 +28,8 @@ native/build.sh
 ```
 
 ## Get started
+
+banter does not come with a voice yet, so you need a short clip of one. [Record a clip](https://docs.banter.thalamuslabs.ai/voices-and-characters#record-a-clip) and save it as `voice.wav` in the `banter` folder. Then run:
 
 ```bash
 uv run banter run --voice voice.wav
@@ -40,7 +42,66 @@ uv run banter run --voice voice.wav
 3. When you see `Listening`, start talking.
 4. Press Ctrl-C to stop. Do not use Ctrl-Z: it leaves the microphone on.
 
-See the [command line reference](https://docs.banter.thalamuslabs.ai/cli) for all options, and for playing a recording to the model instead.
+See the [command line](#command-line) section for all options, and for playing a recording to the model instead.
+
+## Command line
+
+Run `uv run banter --help`, or `--help` after a command, for a short version of this section.
+
+### `banter run`: talk to the model
+
+```bash
+uv run banter run --voice voice.wav
+```
+
+| Option | What it does |
+| --- | --- |
+| `--voice voice.wav` | Required. A clip of the voice the model speaks with: at least 3 seconds of speech from one person. |
+| `--bits 8` or `--bits 16` | Precision of the language model. The default is 16 on Macs with 32 GB of memory or more, otherwise 8. |
+| `--card card.txt` | A text file describing the [character](https://docs.banter.thalamuslabs.ai/voices-and-characters#character) the model plays. |
+| `--seed 1234` | Repeat the random choices of an earlier conversation. The default is random. |
+| `--minutes 10` | Stop after this long. The default is 60. |
+| `--record talk.wav` | Save the conversation, with you on the left and the model on the right. |
+| `--report talk.json` | Save timing and memory numbers, the settings, and the text of what the model said. See [reports](https://docs.banter.thalamuslabs.ai/reports). |
+
+### `banter infer`: use a recording
+
+This plays a recording to the model and saves what it answers. It does not use your microphone or speakers.
+
+```bash
+uv run banter infer conversation.wav reply.wav --voice voice.wav --stereo --report report.json
+```
+
+`conversation.wav` is you talking, with pauses for the model to answer. If a recording cannot be read, the error shows the command that converts it.
+
+`--voice`, `--card` and `--report` work as above. The others are:
+
+| Option | What it does |
+| --- | --- |
+| `--bits 8` or `--bits 16` | Precision of the language model. The default is always 8 here, whatever your Mac's memory. |
+| `--seed 1234` | Make the run repeatable. |
+| `--stereo` | Save both sides: you on the left, the model on the right. |
+| `--realtime` | Feed the recording at the speed it was spoken, for realistic timings. |
+| `--model folder` | Load the model from a folder instead of downloading Haru-4B. |
+
+The recording and the reply are required. The reply must be a `.wav` file.
+
+### `banter --version`
+
+Prints the version of banter. Include it when you report a bug.
+
+### Files
+
+banter replaces a recording, reply or report that already exists. It refuses to overwrite one of its own inputs, and it does not create folders.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Finished, including a conversation you stopped with Ctrl-C |
+| 1 | Something went wrong. The message starts with `banter:` |
+| 2 | The command or an option is not valid |
+| 130 | You pressed Ctrl-C outside a conversation, such as while the model was loading |
 
 ## Supported Macs
 
@@ -49,16 +110,18 @@ See the [command line reference](https://docs.banter.thalamuslabs.ai/cli) for al
 | 32 GB or more | 16-bit | 11.5 GB | Better conversations |
 | Less than 32 GB | 8-bit | 7.6 GB | Answers more slowly and says less |
 
-So far banter has been tested on one Mac, an M5 Pro with 64 GB, using the built-in microphone and speakers. We have not tested Macs with less memory, or headphones in a real conversation.
-
 ## Known limits
 
-These are limits of Haru-4B:
+Haru-4B is an open research model, and natural conversation is still a hard problem. In our 10-minute test at 16-bit on an M5 Pro, banter kept up throughout: 99% of frames took under 56 ms of the 133 ms available, with no gaps after the first seconds.
 
-- **Interruptions:** it often keeps talking when you interrupt it.
-- **Content:** it can be wrong, reason poorly, and say rude or disturbing things.
-- **Sound:** it sometimes garbles words or starts with a distorted sound, depending on the random seed.
-- **Long conversations:** in one 10-minute test at 8-bit, it almost stopped answering near the end.
+What you may notice while talking:
+
+- **Interruptions:** it hears you while it talks, but often finishes its thought before it gives way.
+- **Answers:** it can get things wrong, and may now and then say something rude or disturbing. It has no assistant-style training.
+- **Sound:** some conversations have garbled words or a rough start. Starting again uses a new random seed, which can help.
+- **8-bit:** answers are shorter and slower than at 16-bit, and it can go quiet late in a long conversation.
+
+Noticed something else? Please [open an issue](https://github.com/thalamuslabs-ai/banter/issues) with your Mac's chip and memory, and the precision and seed that banter prints. Every report helps.
 
 ## Models
 
@@ -67,7 +130,39 @@ These are limits of Haru-4B:
 | [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | ✅ **Live**, early |
 | [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
 
-"Live" means you can talk to it through your Mac's microphone and speakers. We also keep a [list of other full-duplex models](https://docs.banter.thalamuslabs.ai/models) that do not work in banter yet.
+"Live" means you can talk to it through your Mac's microphone and speakers.
+
+### Not live yet
+
+Other full-duplex voice models with downloadable weights. None of them works in banter today, and being listed is not a promise. After PersonaPlex, we choose what comes next from what users ask for.
+
+| Model | Size | License |
+| --- | --- | --- |
+| [AmphionLive 1.0](https://huggingface.co/AmphionLive/AmphionLive-1.0-9B) | 0.6B to 9B | Apache 2.0 |
+| [Awaken](https://huggingface.co/openmartdev/awaken-full-duplex) | 9B | Apache 2.0 |
+| [BayLing-Duplex](https://huggingface.co/BayLing-Models/BayLing-Duplex) | – | none given |
+| [caramel-1](https://huggingface.co/naklecha/caramel-1) | 0.4B | Apache 2.0 |
+| [Context Spanning](https://huggingface.co/mindlogicinc/context-spanning-7b) | 7B | NVIDIA Open Model License |
+| [Dialogue-to-Duplex (D2)](https://huggingface.co/penguinfish1688/dialogue-to-duplex) | – | none given |
+| [DuplexOmni](https://huggingface.co/MuyeHuang/DuplexOmni) | 35B | Apache 2.0 |
+| [Duopra](https://huggingface.co/Chechen123/Duopra) | 9B | MIT, access request needed |
+| [F-Actor](https://huggingface.co/maikezu/f-actor) | 1B | Llama 3.2 |
+| [Freeze-Omni](https://huggingface.co/VITA-MLLM/Freeze-Omni) | – | Apache 2.0 |
+| [Haru-122B Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) | 122B | Apache 2.0 |
+| [Human-1 (Hindi)](https://huggingface.co/VoiceArena/Human-1) | 7B | CC BY 4.0 |
+| [J-Moshi (Japanese)](https://huggingface.co/nu-dialogue/j-moshi-ext) | 7B | CC BY-NC 4.0 |
+| [LLM-jp-Moshi (Japanese)](https://huggingface.co/llm-jp/llm-jp-moshi-v1) | 7B | Apache 2.0 |
+| [Lychee-FD](https://huggingface.co/HIT-TMG/Lychee-FD) | 13B | Apache 2.0 |
+| [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5) | 9B | Apache 2.0 |
+| [Moshi](https://huggingface.co/kyutai/moshiko-pytorch-bf16) | 7B | CC BY 4.0 |
+| [NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) | 11B | OpenMDW 1.1 |
+| [Raon-SpeechChat](https://huggingface.co/KRAFTON/Raon-SpeechChat-9B) | 9B | CC BY-NC 4.0 |
+| [Realtime-Venus](https://huggingface.co/inclusionAI/Realtime-Venus) | – | Apache 2.0 |
+| [RightNow Duplex v0](https://huggingface.co/RightNowAI/duplex-v0) | – | Apache 2.0 |
+| [Rush-Omni](https://huggingface.co/swmt/Rush-2B) | 2B | Apache 2.0 |
+| [Sophon-Realtime v2](https://huggingface.co/adventists-ai/Sophon-Realtime-v2-29B) | 29B | Apache 2.0 |
+
+Checked on Dec 26, 2026, against each model's Hugging Face page. Sizes are approximate (– means we have not confirmed it), and licenses are as the authors state them; some do not allow commercial use. We list models that take in and produce speech themselves, not pipelines that chain speech-to-text, an LLM and text-to-speech. New ones appear often: [this community list](https://github.com/Ruiqi-Yan/Awesome-Full-Duplex-SDM) tracks more. [Tell us](https://github.com/thalamuslabs-ai/banter/issues) if one is missing.
 
 ## Privacy and voices
 
@@ -89,6 +184,16 @@ The full documentation is at [docs.banter.thalamuslabs.ai](https://docs.banter.t
 Found a bug, or want to suggest a model? [Open an issue](https://github.com/thalamuslabs-ai/banter/issues). For a bug, include your Mac's chip and memory, the macOS version, and the precision and seed that banter prints.
 
 To report a security problem, see [SECURITY.md](SECURITY.md) instead.
+
+## Help us test
+
+Results from other Macs help a lot. Have a two-minute conversation and save a report:
+
+```bash
+uv run banter run --voice voice.wav --minutes 2 --report report.json
+```
+
+The [tester guide](https://claude.ai/artifact/K9StaS4SGaUu8kXdgt5o3D) shows what to say, what is normal and what to send back. You have already installed banter, so start at "What to try". The report contains what the model said, so check it before you share it.
 
 ## Contributing
 

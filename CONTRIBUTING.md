@@ -18,7 +18,7 @@ The [README](README.md#get-started) shows how to talk to a model.
 
 - **Bugs:** banter stops working, gives an unclear error, or sounds wrong. Include your Mac's chip and memory, the macOS version, `uv run banter --version`, and the precision and seed that banter prints.
 - **Performance:** faster frames, less delay or less memory. Include numbers from `--report`, before and after.
-- **Results from other Macs:** banter has been tested on very few so far.
+- **Results from other Macs:** they show us where banter runs well and what to improve. See [Help us test](README.md#help-us-test).
 - **Security problems:** do not open a public issue. See [SECURITY.md](SECURITY.md).
 
 A `--record` file contains your voice, and a `--report` file contains what the model said. Check both before you share them.

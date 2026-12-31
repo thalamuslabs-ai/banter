@@ -14,9 +14,9 @@ You can choose the precision yourself with [`--bits`](/cli). macOS and your othe
 
 ## What we have tested
 
-So far, one Mac: a MacBook Pro with an M5 Pro and 64 GB, using the built-in microphone and speakers.
+We test on M1 Pro and M5 Pro chips with at least 32 GB of memory. Macs with less memory, and headphones, still need testing.
 
-Haru-4B has 133 ms to compute each frame of sound. These are the results of one 10-minute conversation at each precision:
+Haru-4B has 133 ms to compute each frame of sound. These are the results of one 10-minute conversation at each precision, on an M5 Pro with 64 GB and its built-in microphone and speakers:
 
 | | 16-bit | 8-bit |
 | --- | --- | --- |
@@ -24,6 +24,6 @@ Haru-4B has 133 ms to compute each frame of sound. These are the results of one 
 | Slowest frame | 65.9 ms | 54.7 ms |
 | Gaps in the sound | none | none |
 
-Not tested yet: Macs with other chips or less memory, and headphones in a real conversation.
+In a 2-minute conversation at 16-bit on an M1 Pro with 32 GB, 99% of frames took less than 94.4 ms.
 
 If you try banter on another Mac, we would like to hear how it went. [Open an issue](https://github.com/thalamuslabs-ai/banter/issues) with the numbers from a [report](/reports).
