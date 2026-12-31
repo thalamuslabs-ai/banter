@@ -40,7 +40,7 @@ uv run banter run --voice voice.wav
 1. The first run downloads about 10.5 GB of weights.
 2. If macOS asks, allow your terminal app to use the microphone.
 3. When you see `Listening`, start talking.
-4. Press Ctrl-C to stop. Do not use Ctrl-Z: it leaves the microphone on.
+4. Press Ctrl-C to stop.
 
 See the [command line](#command-line) section for all options, and for playing a recording to the model instead.
 

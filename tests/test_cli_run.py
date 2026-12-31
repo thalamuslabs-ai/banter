@@ -1,4 +1,5 @@
 import json
+import signal
 
 import numpy as np
 import pytest
@@ -44,6 +45,27 @@ def test_ctrl_c_saves_recording_and_report(folder, backend, helper, capsys):
     assert set(report) == RUN_REPORT_KEYS
     assert (report["frames"], report["seed"], report["bits"], report["stopped_by"]) == (3, 7, 8, "user")
     assert report["text"] == "hi 1 2 3"
+    assert helper.log == ["check", "start", "stop"]
+
+
+def test_ctrl_z_ends_the_conversation(folder, backend, helper, monkeypatch):
+    """Pausing would leave the microphone on, since the helper runs in its own process group."""
+    before = signal.signal(signal.SIGTSTP, signal.SIG_IGN)  # so a broken banter cannot pause the tests
+    read = helper.read
+
+    def press_ctrl_z(*args, **options):
+        if helper.position == 1:
+            signal.raise_signal(signal.SIGTSTP)
+        return read(*args, **options)
+
+    monkeypatch.setattr(helper, "read", press_ctrl_z)
+    try:
+        assert run("--report", "talk.json") == 0
+        assert signal.getsignal(signal.SIGTSTP) == signal.SIG_IGN  # as it was, once the microphone is off
+    finally:
+        signal.signal(signal.SIGTSTP, before)
+    report = json.loads((folder / "talk.json").read_text())
+    assert (report["frames"], report["stopped_by"]) == (1, "user")
     assert helper.log == ["check", "start", "stop"]
 
 

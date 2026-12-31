@@ -7,6 +7,7 @@ import json
 import math
 import os
 import secrets
+import signal
 import sys
 from importlib import metadata, resources
 from pathlib import Path
@@ -106,9 +107,12 @@ def run_command(args: argparse.Namespace) -> None:
         if recording:
             recording.add(user, frame.audio)
 
+    # Pausing would leave the microphone on: the helper has its own process group. So Ctrl-Z works like Ctrl-C.
+    pause = signal.signal(signal.SIGTSTP, signal.default_int_handler)
     try:
         result = converse(backend.session(voice, card, seed), backend, helper, on_frame, meter.notice, args.minutes * 60)
     finally:
+        signal.signal(signal.SIGTSTP, pause)
         meter.close()
         if recording:
             recording.close()
