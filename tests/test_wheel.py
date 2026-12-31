@@ -32,7 +32,7 @@ def project(tmp_path):
     copy = tmp_path / "project"
     for name in ("src", "native"):
         shutil.copytree(ROOT / name, copy / name)
-    for name in ("pyproject.toml", "hatch_build.py", ".gitignore"):
+    for name in ("pyproject.toml", "hatch_build.py", "README.md", ".gitignore"):
         if (ROOT / name).exists():
             shutil.copy(ROOT / name, copy)
     return copy
