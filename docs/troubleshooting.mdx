@@ -7,7 +7,7 @@ description: "Messages you may see, and what to do about them."
 
 | Message | What to do |
 | --- | --- |
-| `the audio helper is missing` | Run `native/build.sh` from the `banter` folder |
+| `the audio helper is missing` | Install banter again. If you run it from the code, run `native/build.sh` |
 | `microphone access is off` | Allow your terminal app in **System Settings > Privacy & Security > Microphone**, then try again |
 | `no microphone found` | Connect a microphone, or choose one in **System Settings > Sound** |
 | `needs at least 3 seconds of speech` | Use a longer or louder [voice clip](/voices-and-characters#voice) |
@@ -35,7 +35,7 @@ Talking over you, wrong or rude answers, garbled words and long silences are [kn
 [Open an issue](https://github.com/thalamuslabs-ai/banter/issues) and include:
 
 - your Mac's chip and memory, and the macOS version
-- the output of `uv run banter --version`
+- the output of `banter --version`
 - the precision and seed that banter shows at the start and end
 
 A `--record` file contains your voice, and a `--report` file contains what the model said. Check both before you share them. For a security problem, see [privacy and security](/privacy#report-a-security-problem) instead.
