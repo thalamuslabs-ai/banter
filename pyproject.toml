@@ -6,6 +6,8 @@ build-backend = "hatchling.build"
 name = "banter-voice"
 version = "0.1.0.dev0"
 description = "Local runtime for full-duplex voice models on Apple Silicon"
+readme = "README.md"
+keywords = ["voice", "speech", "full-duplex", "mlx", "apple-silicon"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
@@ -20,6 +22,12 @@ dependencies = [
     "soundfile>=0.13",
     "tokenizers>=0.21,<1",  # 1.0 removed Tokenizer.encode, which haru-speech-mlx 0.2.1 calls
 ]
+
+[project.urls]
+Homepage = "https://banter.thalamuslabs.ai"
+Documentation = "https://docs.banter.thalamuslabs.ai"
+Source = "https://github.com/thalamuslabs-ai/banter"
+Issues = "https://github.com/thalamuslabs-ai/banter/issues"
 
 [project.scripts]
 banter = "banter.cli:main"

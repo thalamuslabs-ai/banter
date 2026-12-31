@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://banter.thalamuslabs.ai"><img src=".github/logo.svg" alt="Banter, a parrot in headphones" width="200"></a>
+  <a href="https://banter.thalamuslabs.ai"><img src="https://banter.thalamuslabs.ai/icon.svg" alt="Banter, a parrot in headphones" width="200"></a>
 </p>
 
 <h1 align="center">banter</h1>
@@ -183,7 +183,7 @@ The full documentation is at [docs.banter.thalamuslabs.ai](https://docs.banter.t
 
 Found a bug, or want to suggest a model? [Open an issue](https://github.com/thalamuslabs-ai/banter/issues). For a bug, include your Mac's chip and memory, the macOS version, and the precision and seed that banter prints.
 
-To report a security problem, see [SECURITY.md](SECURITY.md) instead.
+To report a security problem, see [SECURITY.md](https://github.com/thalamuslabs-ai/banter/blob/main/SECURITY.md) instead.
 
 ## Help us test
 
@@ -197,7 +197,7 @@ The [tester guide](https://claude.ai/artifact/K9StaS4SGaUu8kXdgt5o3D) shows what
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, test and propose changes.
+See [CONTRIBUTING.md](https://github.com/thalamuslabs-ai/banter/blob/main/CONTRIBUTING.md) for how to set up, test and propose changes.
 
 ## Built with
 
@@ -206,4 +206,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, test and propose chang
 
 ## License
 
-banter is under the [Apache License 2.0](LICENSE). The models have their own licenses, listed above.
+banter is under the [Apache License 2.0](https://github.com/thalamuslabs-ai/banter/blob/main/LICENSE). The models have their own licenses, listed above.

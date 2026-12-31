@@ -1,0 +1,96 @@
+# Releases banter. A tag such as v0.1.0a1 uploads to PyPI and creates a GitHub release.
+# Starting it by hand is a rehearsal, which uploads to TestPyPI only.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: macos-15 # Apple Silicon, which the wheel is for
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false # nothing from other runs goes into a release
+      - name: Check the tag and version
+        if: github.event_name == 'push'
+        run: uv run --no-project --python 3.12 scripts/check_release.py "$GITHUB_REF_NAME"
+      - name: Install the locked dependencies
+        run: uv sync --locked
+      - name: Build the audio helper
+        run: native/build.sh
+      - name: Run the tests
+        run: uv run --locked pytest -m "not weights and not devices"
+      - name: Build the wheel
+        run: uv build --wheel
+      - name: Install the wheel like a user and start it
+        run: scripts/smoke_wheel.sh dist/*.whl
+      - name: Pack the wheel and the locked dependencies for Homebrew
+        run: scripts/homebrew_bundle.sh dist/*.whl bundle
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheel
+          path: dist/*.whl
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homebrew
+          path: bundle/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Upload to ${{ github.event_name == 'push' && 'PyPI' || 'TestPyPI' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ github.event_name == 'push' && 'pypi' || 'testpypi' }}
+    permissions:
+      id-token: write # proves to PyPI which workflow this is, so there is no stored password
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wheel
+          path: dist
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Upload
+        env:
+          UV_PUBLISH_URL: ${{ github.event_name == 'push' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}
+        run: uv publish --trusted-publishing always dist/*.whl
+
+  github-release:
+    name: Create the GitHub release
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          kind=--latest
+          if [[ "$GITHUB_REF_NAME" =~ (a|b|rc|\.dev)[0-9]+$ ]]; then kind=--prerelease; fi
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --generate-notes "$kind"
