@@ -3,12 +3,12 @@ title: "Command line"
 description: "Every command and option in banter."
 ---
 
-Run `uv run banter --help`, or `--help` after a command, for a short version of this page.
+Run `banter --help`, or `--help` after a command, for a short version of this page.
 
 ## `banter run`: talk to the model
 
 ```bash
-uv run banter run --voice voice.wav
+banter run --voice voice.wav
 ```
 
 | Option | What it does |
@@ -26,7 +26,7 @@ uv run banter run --voice voice.wav
 This plays a recording to the model and saves what it answers. It does not use your microphone or speakers.
 
 ```bash
-uv run banter infer conversation.wav reply.wav --voice voice.wav --stereo --report report.json
+banter infer conversation.wav reply.wav --voice voice.wav --stereo --report report.json
 ```
 
 `conversation.wav` is you talking, with pauses for the model to answer. If a recording cannot be read, the error shows the command that converts it.

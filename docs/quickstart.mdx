@@ -8,20 +8,26 @@ description: "Install banter and have your first conversation."
 You need:
 
 - a Mac with Apple Silicon and macOS 14 or later (see [supported Macs](/supported-macs))
-- [uv](https://docs.astral.sh/uv/)
-- the Command Line Tools, to build the audio helper: `xcode-select --install`
+- [Homebrew](https://brew.sh) or [uv](https://docs.astral.sh/uv/)
 - about 15 GB of free disk space, so the 10.5 GB model and everything it needs fit comfortably
 
 ## Install
 
+With Homebrew:
+
 ```bash
-git clone https://github.com/thalamuslabs-ai/banter.git
-cd banter
-uv sync
-native/build.sh
+brew install thalamuslabs-ai/tap/banter
 ```
 
-Run the commands in these docs from the `banter` folder.
+Or with uv:
+
+```bash
+uv tool install banter-voice
+```
+
+Use one of them, not both. If your terminal cannot find `banter` after installing with uv, run `uv tool update-shell` and open a new window.
+
+To work on banter itself, see the [contributing guide](https://github.com/thalamuslabs-ai/banter/blob/main/CONTRIBUTING.md).
 
 ## Have a conversation
 
@@ -32,7 +38,7 @@ The model needs a clip of the voice it will speak with: at least 3 seconds of sp
 <Step title="Start banter">
 
 ```bash
-uv run banter run --voice voice.wav
+banter run --voice voice.wav
 ```
 
 If macOS asks, allow your terminal app to use the microphone. The first run then downloads about 10.5 GB of weights.
@@ -50,14 +56,18 @@ Something not working? See [troubleshooting](/troubleshooting).
 ## Update
 
 ```bash
-git pull
-uv sync
-native/build.sh
+brew update && brew upgrade banter   # Homebrew
+uv tool upgrade banter-voice         # uv
 ```
 
 ## Uninstall
 
-Delete the `banter` folder. The model is stored separately, by default in the Hugging Face cache:
+```bash
+brew uninstall banter            # Homebrew
+uv tool uninstall banter-voice   # uv
+```
+
+This leaves the model, which is stored separately, by default in the Hugging Face cache. To delete it too:
 
 ```bash
 rm -r ~/.cache/huggingface/hub/models--higurashi-ai--Haru-4B

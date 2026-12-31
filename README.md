@@ -16,23 +16,29 @@ banter runs full-duplex voice models: they listen while they speak, like a perso
 You need:
 
 - a Mac with Apple Silicon and macOS 14 or later
-- [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new Terminal window
-- the Command Line Tools (`xcode-select --install`), to build the audio helper
+- [Homebrew](https://brew.sh) or [uv](https://docs.astral.sh/uv/)
 - about 15 GB of free disk space, so the 10.5 GB model and everything it needs fit comfortably
 
+With Homebrew:
+
 ```bash
-git clone https://github.com/thalamuslabs-ai/banter.git
-cd banter
-uv sync
-native/build.sh
+brew install thalamuslabs-ai/tap/banter
 ```
+
+Or with uv:
+
+```bash
+uv tool install banter-voice
+```
+
+Use one of them, not both. The package is called `banter-voice` on PyPI, and the command is `banter`. See how to [update or uninstall](https://docs.banter.thalamuslabs.ai/quickstart#update).
 
 ## Get started
 
-banter does not come with a voice yet, so you need a short clip of one. [Record a clip](https://docs.banter.thalamuslabs.ai/voices-and-characters#record-a-clip) and save it as `voice.wav` in the `banter` folder. Then run:
+banter does not come with a voice yet, so you need a short clip of one. [Record a clip](https://docs.banter.thalamuslabs.ai/voices-and-characters#record-a-clip) and save it as `voice.wav`. Then run this in the same folder:
 
 ```bash
-uv run banter run --voice voice.wav
+banter run --voice voice.wav
 ```
 
 `voice.wav` is a clip of the voice the model will speak with: at least 3 seconds of speech from one person. Its words can leak into the conversation, so pick a neutral topic. See [privacy and voices](#privacy-and-voices) for which voices you may use.
@@ -46,12 +52,12 @@ See the [command line](#command-line) section for all options, and for playing a
 
 ## Command line
 
-Run `uv run banter --help`, or `--help` after a command, for a short version of this section.
+Run `banter --help`, or `--help` after a command, for a short version of this section.
 
 ### `banter run`: talk to the model
 
 ```bash
-uv run banter run --voice voice.wav
+banter run --voice voice.wav
 ```
 
 | Option | What it does |
@@ -69,7 +75,7 @@ uv run banter run --voice voice.wav
 This plays a recording to the model and saves what it answers. It does not use your microphone or speakers.
 
 ```bash
-uv run banter infer conversation.wav reply.wav --voice voice.wav --stereo --report report.json
+banter infer conversation.wav reply.wav --voice voice.wav --stereo --report report.json
 ```
 
 `conversation.wav` is you talking, with pauses for the model to answer. If a recording cannot be read, the error shows the command that converts it.
@@ -190,7 +196,7 @@ To report a security problem, see [SECURITY.md](https://github.com/thalamuslabs-
 Results from other Macs help a lot. Have a two-minute conversation and save a report:
 
 ```bash
-uv run banter run --voice voice.wav --minutes 2 --report report.json
+banter run --voice voice.wav --minutes 2 --report report.json
 ```
 
 The [tester guide](https://claude.ai/artifact/K9StaS4SGaUu8kXdgt5o3D) shows what to say, what is normal and what to send back. You have already installed banter, so start at "What to try". The report contains what the model said, so check it before you share it.
