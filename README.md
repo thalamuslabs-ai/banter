@@ -140,39 +140,40 @@ Noticed something else? Please [open an issue](https://github.com/thalamuslabs-a
 | Model | Size | License | Status |
 | --- | --- | --- | --- |
 | [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | ✅ **Live**, early |
-| [NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) | 11B | OpenMDW 1.1 | 📋 Planned next |
-| [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned after VoiceChat |
+| [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
+| [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5) | 9B | Apache 2.0 | 📋 Planned after PersonaPlex |
+| [MiniCPM-o 5.5](https://huggingface.co/openbmb/MiniCPM-o-5_5) | 35B | Apache 2.0 | 📋 Planned with MiniCPM-o 4.5, for Macs with 32 GB or more |
+| [Moshi](https://huggingface.co/kyutai/moshiko-pytorch-bf16) | 7B | CC BY 4.0 | 📋 Planned after MiniCPM-o |
 
 "Live" means you can talk to it through your Mac's microphone and speakers.
 
 ### Not live yet
 
-Other full-duplex voice models with downloadable weights. None of them works in banter today, and being listed is not a promise. After VoiceChat and PersonaPlex, we choose what comes next from what users ask for.
+Other full-duplex voice models with downloadable weights. None of them works in banter today, and being listed is not a promise. The most popular come first, by downloads and likes on Hugging Face on Jan 2, 2027, counting converted copies too. Requests from users can change the order.
 
 | Model | Size | License |
 | --- | --- | --- |
-| [AmphionLive 1.0](https://huggingface.co/AmphionLive/AmphionLive-1.0-9B) | 0.6B to 9B | Apache 2.0 |
-| [Awaken](https://huggingface.co/openmartdev/awaken-full-duplex) | 9B | Apache 2.0 |
-| [BayLing-Duplex](https://huggingface.co/BayLing-Models/BayLing-Duplex) | – | none given |
-| [caramel-1](https://huggingface.co/naklecha/caramel-1) | 0.4B | Apache 2.0 |
-| [Context Spanning](https://huggingface.co/mindlogicinc/context-spanning-7b) | 7B | NVIDIA Open Model License |
-| [Dialogue-to-Duplex (D2)](https://huggingface.co/penguinfish1688/dialogue-to-duplex) | – | none given |
-| [DuplexOmni](https://huggingface.co/MuyeHuang/DuplexOmni) | 35B | Apache 2.0 |
-| [Duopra](https://huggingface.co/Chechen123/Duopra) | 9B | MIT, access request needed |
-| [F-Actor](https://huggingface.co/maikezu/f-actor) | 1B | Llama 3.2 |
-| [Freeze-Omni](https://huggingface.co/VITA-MLLM/Freeze-Omni) | – | Apache 2.0 |
+| [Sophon-Realtime v2](https://huggingface.co/adventists-ai/Sophon-Realtime-v2-29B) | 29B | Apache 2.0 |
+| [NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) | 11B | OpenMDW 1.1 |
 | [Haru-122B Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) | 122B | Apache 2.0 |
-| [Human-1 (Hindi)](https://huggingface.co/VoiceArena/Human-1) | 7B | CC BY 4.0 |
-| [J-Moshi (Japanese)](https://huggingface.co/nu-dialogue/j-moshi-ext) | 7B | CC BY-NC 4.0 |
-| [LLM-jp-Moshi (Japanese)](https://huggingface.co/llm-jp/llm-jp-moshi-v1) | 7B | Apache 2.0 |
-| [Lychee-FD](https://huggingface.co/HIT-TMG/Lychee-FD) | 13B | Apache 2.0 |
-| [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5) | 9B | Apache 2.0 |
-| [Moshi](https://huggingface.co/kyutai/moshiko-pytorch-bf16) | 7B | CC BY 4.0 |
-| [Raon-SpeechChat](https://huggingface.co/KRAFTON/Raon-SpeechChat-9B) | 9B | CC BY-NC 4.0 |
+| [AmphionLive 1.0](https://huggingface.co/AmphionLive/AmphionLive-1.0-9B) | 0.6B to 9B | Apache 2.0 |
 | [Realtime-Venus](https://huggingface.co/inclusionAI/Realtime-Venus) | – | Apache 2.0 |
 | [RightNow Duplex v0](https://huggingface.co/RightNowAI/duplex-v0) | – | Apache 2.0 |
+| [Raon-SpeechChat](https://huggingface.co/KRAFTON/Raon-SpeechChat-9B) | 9B | CC BY-NC 4.0 |
+| [LLM-jp-Moshi (Japanese)](https://huggingface.co/llm-jp/llm-jp-moshi-v1) | 7B | Apache 2.0 |
+| [J-Moshi (Japanese)](https://huggingface.co/nu-dialogue/j-moshi-ext) | 7B | CC BY-NC 4.0 |
+| [caramel-1](https://huggingface.co/naklecha/caramel-1) | 0.4B | Apache 2.0 |
+| [Human-1 (Hindi)](https://huggingface.co/VoiceArena/Human-1) | 7B | CC BY 4.0 |
+| [Duopra](https://huggingface.co/Chechen123/Duopra) | 9B | MIT, access request needed |
 | [Rush-Omni](https://huggingface.co/swmt/Rush-2B) | 2B | Apache 2.0 |
-| [Sophon-Realtime v2](https://huggingface.co/adventists-ai/Sophon-Realtime-v2-29B) | 29B | Apache 2.0 |
+| [Lychee-FD](https://huggingface.co/HIT-TMG/Lychee-FD) | 13B | Apache 2.0 |
+| [BayLing-Duplex](https://huggingface.co/BayLing-Models/BayLing-Duplex) | – | none given |
+| [Freeze-Omni](https://huggingface.co/VITA-MLLM/Freeze-Omni) | – | Apache 2.0 |
+| [DuplexOmni](https://huggingface.co/MuyeHuang/DuplexOmni) | 35B | Apache 2.0 |
+| [Awaken](https://huggingface.co/openmartdev/awaken-full-duplex) | 9B | Apache 2.0 |
+| [Dialogue-to-Duplex (D2)](https://huggingface.co/penguinfish1688/dialogue-to-duplex) | – | none given |
+| [F-Actor](https://huggingface.co/maikezu/f-actor) | 1B | Llama 3.2 |
+| [Context Spanning](https://huggingface.co/mindlogicinc/context-spanning-7b) | 7B | NVIDIA Open Model License |
 
 Checked on Dec 26, 2026, against each model's Hugging Face page. Sizes are approximate (– means we have not confirmed it), and licenses are as the authors state them; some do not allow commercial use. We list models that take in and produce speech themselves, not pipelines that chain speech-to-text, an LLM and text-to-speech. New ones appear often: [this community list](https://github.com/Ruiqi-Yan/Awesome-Full-Duplex-SDM) tracks more. [Tell us](https://github.com/thalamuslabs-ai/banter/issues) if one is missing.
 
