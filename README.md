@@ -207,6 +207,7 @@ See [CONTRIBUTING.md](https://github.com/thalamuslabs-ai/banter/blob/main/CONTRI
 
 - [MLX](https://github.com/ml-explore/mlx), Apple's machine learning framework
 - [Haru](https://github.com/higurashi-ai/Haru) and its MLX package `haru-speech-mlx`, by Higurashi AI
+- The built-in voice, from the [Unmute Voice Donation Project](https://huggingface.co/kyutai/tts-voices) by Kyutai. It is a shortened clip (`bevi.wav`), published under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Thank you to the person who donated it!
 
 ## License
 
