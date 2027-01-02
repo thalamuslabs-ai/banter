@@ -29,13 +29,16 @@ def test_matches_haru_directly(bits):
 
     ours = HaruBackend.load(bits=bits)
     assert (ours.sample_rate, ours.frame_samples, ours.budget_ms) == (24_000, 3200, 133)
-    got = conversation(ours.session(voice(), CARD, 0))
-    del ours  # never hold two copies of the model
+    session = ours.session(voice(), CARD, 0)
+    got = conversation(session)
+    fresh = [session.restart(), *(session.step(frame) for frame in user)]
+    del ours, session  # never hold two copies of the model
     gc.collect()
     mx.clear_cache()
 
     model = load_model(HARU.repo, revision=HARU.revision, quantize=8 if bits == 8 else None)
-    want = conversation(DuplexSession(model, CARD, voice(), DuplexConfig(seed=0)))
-    assert [f.text for f in got] == [f.text for f in want]
-    assert all(np.array_equal(a.audio, b.audio) for a, b in zip(got, want, strict=True))
+    for seed, mine in [(0, got), (1, fresh)]:  # a fresh start makes other random choices
+        want = conversation(DuplexSession(model, CARD, voice(), DuplexConfig(seed=seed)))
+        assert [f.text for f in mine] == [f.text for f in want]
+        assert all(np.array_equal(a.audio, b.audio) for a, b in zip(mine, want, strict=True))
     assert all(f.ms > 0 for f in got)

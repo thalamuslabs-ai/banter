@@ -21,6 +21,7 @@ from .backends.haru import HaruBackend
 from .backends.voicechat import VoiceChatBackend
 from .helper import AudioHelper, HelperError
 from .infer import run
+from .keys import Keys
 from .live import converse
 from .memory import MemoryMeter
 from .meter import Meter
@@ -136,7 +137,9 @@ def run_command(args: argparse.Namespace) -> None:
     memory.loaded()
 
     text = []
-    meter = Meter(backend.budget_ms, sys.stdout)
+    keys = Keys()
+    buttons = "  [R] start fresh  [Ctrl-C] stop" if keys.available else ""
+    meter = Meter(backend.budget_ms, sys.stdout, buttons)
     recording = Recording(args.record, backend.sample_rate) if args.record else None
 
     def on_frame(user, frame, delay_ms):
@@ -145,7 +148,8 @@ def run_command(args: argparse.Namespace) -> None:
         else:  # frame 0: its time includes the prompt
             if model.note:
                 meter.notice(model.note)
-            meter.notice("Listening. Press Ctrl-C to stop")
+            fresh = "R to start fresh, or " if keys.available else ""
+            meter.notice(f"Listening. Press {fresh}Ctrl-C to stop")
         text.append(frame.text)
         if recording:
             recording.add(user, frame.audio)
@@ -153,7 +157,9 @@ def run_command(args: argparse.Namespace) -> None:
     # Pausing would leave the microphone on: the helper has its own process group. So Ctrl-Z works like Ctrl-C.
     pause = signal.signal(signal.SIGTSTP, signal.default_int_handler)
     try:
-        result = converse(backend.session(voice, card, seed), backend, helper, on_frame, meter.notice, args.minutes * 60)
+        session = backend.session(voice, card, seed)
+        with keys:
+            result = converse(session, backend, helper, on_frame, meter.notice, args.minutes * 60, keys)
     finally:
         signal.signal(signal.SIGTSTP, pause)
         meter.close()

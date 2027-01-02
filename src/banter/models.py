@@ -53,7 +53,7 @@ VOICECHAT = Model(
     card="voicechat_en.txt",  # mlx-audio's default. With the longer one in NVIDIA's README, it often never answers
     takes_voice=False,
     ascii_card=True,  # NVIDIA: "System prompts and API/tool responses must be ASCII-only"
-    note="VoiceChat starts fresh about every 2 minutes, and then forgets what you said before.",
+    note="VoiceChat can break down after about 2 minutes. Starting fresh helps, but it then forgets what you said.",
 )
 MODELS = {model.name: model for model in (HARU, VOICECHAT)}
 DEFAULT = HARU

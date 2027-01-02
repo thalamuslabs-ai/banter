@@ -21,7 +21,7 @@ def test_answers_offline_and_the_same_after_a_fresh_start(tmp_path, monkeypatch)
     backend = VoiceChatBackend.load()
     session = backend.session(None, _read_card(None, VOICECHAT), 1)
     first = run(session, backend, user, realtime=False)
-    session._begin()  # what a fresh start does
+    session.restart()
     second = run(session, backend, user, realtime=False)
     texts = ["".join(frame.text for frame in result.frames) for result in (first, second)]
     assert "Paris" in texts[0] and texts[1].strip() == texts[0].strip()

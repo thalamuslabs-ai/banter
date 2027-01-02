@@ -29,6 +29,10 @@ class Session(Protocol):
         """Take user frame ``k`` and return model frame ``k + 1``."""
         ...
 
+    def restart(self) -> FrameOut:
+        """Forget the conversation and return the first frame of a new one."""
+        ...
+
 
 class Backend(Protocol):
     """A loaded model. Use it only from the thread that loaded it."""

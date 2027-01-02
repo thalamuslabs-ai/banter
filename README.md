@@ -42,7 +42,8 @@ banter run
 1. If macOS asks, allow your terminal app to use the microphone.
 2. The first time, banter asks before it downloads the model, about 10.5 GB. Press Return to accept.
 3. When you see `Listening`, start talking.
-4. Press Ctrl-C to stop.
+4. Press R to start fresh, if the model gets stuck or strange. It then forgets what you said.
+5. Press Ctrl-C to stop.
 
 The model speaks with a built-in voice. To use another one, pass a clip of it with `--voice`: see [voices and characters](https://docs.banter.thalamuslabs.ai/voices-and-characters).
 

@@ -17,9 +17,10 @@ class Meter:
     Elsewhere, such as in a file, only words and notices are written.
     """
 
-    def __init__(self, budget_ms: float, stream: TextIO):
+    def __init__(self, budget_ms: float, stream: TextIO, buttons: str = ""):
         self._timings = FrameTimings(budget_ms)
         self._stream = stream
+        self._buttons = buttons  # which keys do what, shown after the status
         self._terminal = stream.isatty()
         self._words = ""
         self._status = ""
@@ -33,6 +34,7 @@ class Meter:
         p50, p99 = self._timings.percentile(0.5), self._timings.percentile(0.99)
         self._status = (
             f"{ms:.0f} ms  p50 {p50:.0f}  p99 {p99:.0f}  budget {self._timings.budget_ms:.0f}  delay {queued_ms:.0f} ms"
+            f"{self._buttons}"
         )
         width = shutil.get_terminal_size().columns - 1
         first, *rest = (self._words + text).split("\n")

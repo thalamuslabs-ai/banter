@@ -17,8 +17,8 @@ banter run voicechat
 
 ## What is different from Haru-4B
 
-- **It starts fresh about every 2 minutes.** VoiceChat then forgets everything you said before, and banter tells you. NVIDIA trained it on at most 2 minutes of sound, and it can break down after that. banter waits for a quiet moment.
-- **It also starts fresh when something goes wrong:** when it stops answering, repeats itself, loses its voice or makes noise. Say your last sentence again.
+- **It can break down after about 2 minutes.** NVIDIA trained it on at most 2 minutes of sound. After that it may repeat itself, stop answering or lose its voice. Press R to [start fresh](/conversations#start-fresh): it works again at once, but forgets what you said before.
+- **banter tells you when something seems wrong,** but never starts fresh by itself. It only mutes very loud noise, to protect your ears.
 - **You cannot change the voice.** `--voice` does not work with this model.
 - **You can change the [character](/voices-and-characters#character)** with `--card`. Use plain ASCII text, without accents, curly quotes or emoji. Without a card, it is NVIDIA's voice assistant. The words of a card matter: with one long card we tried, VoiceChat did not answer the first question in 11 of 18 tries. If it stays silent, try a shorter card.
 

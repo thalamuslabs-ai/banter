@@ -1,4 +1,4 @@
-"""NemotronLabs VoiceChat through ``mlx-audio``, restarted before and when it breaks down."""
+"""NemotronLabs VoiceChat through ``mlx-audio``."""
 
 from __future__ import annotations
 
@@ -17,24 +17,20 @@ from .base import FrameOut
 SAMPLE_RATE = 24_000  # of the audio helper. The model hears 16 kHz and speaks at 22.05 kHz
 FRAME_SECONDS = 0.08
 
-LIMIT_NOTICE = "VoiceChat started fresh, as it does about every 2 minutes: it no longer knows what you said before"
-STUCK_NOTICE = "VoiceChat stopped answering, so it started fresh: please say that again"
-LOOP_NOTICE = "VoiceChat kept repeating itself, so it started fresh: please say that again"
-MUTE_NOTICE = "VoiceChat lost its voice, so it started fresh: please say that again"
-NOISE_NOTICE = "VoiceChat made noise instead of speech, so it started fresh: please say that again"
+STUCK_NOTICE = "VoiceChat seems to have stopped answering"
+LOOP_NOTICE = "VoiceChat keeps repeating itself"
+MUTE_NOTICE = "VoiceChat seems to have lost its voice"
+NOISE_NOTICE = "VoiceChat is making noise instead of speech"
 
 
 class Watch:
-    """Decides when a conversation must start fresh. Times are in seconds.
+    """Notices when the model breaks down, so banter can suggest to start fresh. Times are in seconds.
 
-    The model was trained on at most 2 minutes of sound. After that it repeats itself, goes silent and can
-    get loud without words. In our tests replies began within 1 s, rarely 3 s, speech went on for at most
-    7.5 s after its last text, and no frame of it was louder than -17 dBFS. The noise was around -8 dBFS.
+    The model was trained on at most 2 minutes of sound. After that it can repeat itself, go silent and get
+    loud without words. In our tests replies began within 1 s, rarely 3 s, speech went on for at most 7.5 s
+    after its last text, and no frame of it was louder than -17 dBFS. The noise was around -8 dBFS.
     """
 
-    SOFT_LIMIT = 100  # from here, at the first quiet moment
-    HARD_LIMIT = 150
-    QUIET_MOMENT = 1.0
     NO_REPLY = 5.0  # after you stop talking
     NO_REPLY_WHILE_TALKING = 45.0
     MIN_SPEECH = 0.5  # shorter sounds, such as a cough, need no reply
@@ -45,22 +41,33 @@ class Watch:
     QUIET_DB, LOUD_DB = -45.0, -15.0
 
     def __init__(self):
-        self._age = self._both_quiet = self._user_quiet = 0.0
+        self._user_quiet = 0.0
         self._unanswered = self._waiting = 0.0  # your speech since the model's last text, and the time since it began
         self._wordless = 0.0
         self._loud = 0
         self._said = ""
         self._soundless: float | None = None  # time since a word that has had no sound yet
+        self._told: set[str] = set()
 
-    def update(self, user: np.ndarray, reply: np.ndarray, text: str) -> str | None:
-        """Take one frame of both sides. Returns what to tell the user if it is time to start fresh."""
+    @property
+    def too_loud(self) -> bool:
+        """Whether this is noise that could hurt your ears."""
+        return self._loud >= self.LOUD_FRAMES
+
+    def update(self, user: np.ndarray, reply: np.ndarray, text: str) -> str:
+        """Take one frame of both sides. Returns what seems wrong, each problem only once, or nothing."""
+        problem = self._problem(user, reply, text)
+        if problem in self._told:
+            return ""
+        self._told.add(problem)
+        return problem
+
+    def _problem(self, user: np.ndarray, reply: np.ndarray, text: str) -> str:
         self._said += text
         text = re.search(r"\w", text)  # when it breaks down it can write only dots
         user_talks, reply_db = _db(user) > self.QUIET_DB, _db(reply)
         step = FRAME_SECONDS
-        self._age += step
         self._user_quiet = 0.0 if user_talks else self._user_quiet + step
-        self._both_quiet = 0.0 if user_talks or reply_db > self.QUIET_DB or text else self._both_quiet + step
         if text:
             self._unanswered = self._waiting = self._wordless = 0.0
         elif reply_db > self.QUIET_DB:
@@ -77,20 +84,17 @@ class Watch:
             self._waiting += step
         self._loud = self._loud + 1 if reply_db > self.LOUD_DB else 0
 
-        if self._loud >= self.LOUD_FRAMES or self._wordless >= self.WORDLESS:
+        if self.too_loud or self._wordless >= self.WORDLESS:
             return NOISE_NOTICE
         if self._soundless is not None and self._soundless >= self.SOUNDLESS:
             return MUTE_NOTICE
         if text and self._repeats():
             return LOOP_NOTICE
-        expects_reply = self._unanswered >= self.MIN_SPEECH
-        if expects_reply and (self._user_quiet >= self.NO_REPLY or self._waiting >= self.NO_REPLY_WHILE_TALKING):
+        if self._unanswered >= self.MIN_SPEECH and (
+            self._user_quiet >= self.NO_REPLY or self._waiting >= self.NO_REPLY_WHILE_TALKING
+        ):
             return STUCK_NOTICE
-        if self._age >= self.HARD_LIMIT:
-            return LIMIT_NOTICE
-        if self._age >= self.SOFT_LIMIT and self._both_quiet >= self.QUIET_MOMENT and not expects_reply:
-            return LIMIT_NOTICE
-        return None
+        return ""
 
     def _repeats(self) -> bool:
         words = re.findall(r"[\w']+", self._said.lower())[:-1]  # the last word may not be complete yet
@@ -123,11 +127,13 @@ class VoiceChatSession:
         audio, text = self._stream(self._to_model(user_audio))
         reply = self._from_model(audio)
         notice = self._watch.update(user_audio, reply, text)
-        text = self._spaced(text)
-        if notice:
-            reply, text = np.zeros_like(reply), text + " "
-            self._begin()
-        return FrameOut(reply, text, 1000 * (time.perf_counter() - started), notice or "")
+        if self._watch.too_loud:
+            reply = np.zeros_like(reply)
+        return FrameOut(reply, self._spaced(text), 1000 * (time.perf_counter() - started), notice)
+
+    def restart(self) -> FrameOut:
+        self._begin()
+        return self.start()
 
     def _spaced(self, text: str) -> str:
         """Text of a new turn comes without a space in front."""

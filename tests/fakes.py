@@ -21,6 +21,24 @@ class FakeSession:
             self.on_step()
         return FrameOut(user_audio.copy(), f" {len(self.steps)}", 10.0 * len(self.steps))
 
+    def restart(self):
+        self.steps.append("restart")
+        return FrameOut(np.full(4, 0.25, np.float32), "new", 900.0)
+
+
+class FakeKeys:
+    """Presses R before the given frames, counting from 0."""
+
+    available = True
+
+    def __init__(self, *frames):
+        self.frames, self.asked = frames, -1
+
+    def pressed(self, key):
+        assert key == "R"
+        self.asked += 1
+        return self.asked in self.frames
+
 
 class FakeBackend:
     sample_rate = 40

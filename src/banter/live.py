@@ -10,12 +10,14 @@ import numpy as np
 
 from .backends.base import Backend, FrameOut, Session
 from .helper import AudioHelper
+from .keys import Keys
 from .playback import PlaybackBuffer
 from .timing import FrameTimings
 
 STALL_MS = 1000  # with more unheard microphone audio than this, skip to the present
 FALLING_BEHIND_MS = 60_000  # skipping again within this time means the Mac cannot keep up
 EARLY_MS = 5000  # gaps are expected while the delay settles
+RESTART_KEY = "R"
 NOTICE_MS = 10_000  # report late replies at most this often
 
 
@@ -36,23 +38,25 @@ def converse(
     on_frame: Callable[[np.ndarray, FrameOut, float], None],
     on_notice: Callable[[str], None],
     max_seconds: float = 3600,
+    keys: Keys | None = None,
 ) -> LiveResult:
     """Talk until Ctrl-C or the time limit. Starts and stops ``helper``.
 
     ``on_frame`` gets the model's frame 0 with no user audio, then each user frame with the reply to it
-    and the delay in ms.
+    and the delay in ms. With ``keys``, the user can start fresh, and only the user does that.
     """
+    keys = keys if keys and keys.available else None
     result = LiveResult(FrameTimings(backend.budget_ms))
     try:
         first = session.start()  # runs the prompt, so before the microphone opens
         with helper:
-            _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, result)
+            _loop(session, backend, helper, on_frame, on_notice, max_seconds, keys, first, result)
     except KeyboardInterrupt:
         result.stopped_by = "user"
     return result
 
 
-def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, result) -> None:
+def _loop(session, backend, helper, on_frame, on_notice, max_seconds, keys, first, result) -> None:
     size, rate = backend.frame_samples, backend.sample_rate
     frame_ms = 1000 * size / rate
     limit = round(max_seconds * rate)
@@ -63,6 +67,7 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, res
     reported_underrun = 0.0
     next_late_notice = 0.0
     last_skip = -math.inf
+    restarted = False  # in the previous frame
 
     helper.play(playback.lead_in())
     helper.play(first.audio)
@@ -90,7 +95,9 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, res
         late = mic.underrun_ms - reported_underrun
         # During a backlog the numbers still change with every frame, so wait until it is answered.
         report_late = late > 0 and now >= next_late_notice and backlog <= frame_ms
-        if dropped:
+        if restarted:  # running the prompt can take a moment, which is no reason to warn
+            reported_underrun, next_late_notice, report_late = mic.underrun_ms, now + NOTICE_MS, False
+        elif dropped:
             advice = ""
             if now - last_skip < FALLING_BEHIND_MS:
                 advice = ". This Mac cannot keep up: close other apps, or use --bits 8 if you are on 16-bit"
@@ -104,14 +111,19 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, res
             if message := status.message(event):
                 on_notice(message)
 
-        frame = session.step(user)
-        result.timings.record(frame.ms)
+        restarted = keys is not None and keys.pressed(RESTART_KEY)
+        if restarted:
+            frame = session.restart()
+            on_notice("started fresh: it no longer knows what you said before")
+        else:
+            frame = session.step(user)
+            result.timings.record(frame.ms)
         reply = playback.trim(frame.audio, delay)
         if len(reply):
             helper.play(reply)
         on_frame(user, frame, delay)
         if frame.notice:
-            on_notice(frame.notice)
+            on_notice(frame.notice + (f": press {RESTART_KEY} to start fresh" if keys else ""))
     result.stopped_by = "limit"
 
 
