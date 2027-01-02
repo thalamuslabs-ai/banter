@@ -11,7 +11,7 @@ banter run voicechat
 
 ## What it needs
 
-- **A fast Mac.** VoiceChat has 80 ms to compute each frame of sound. We have only tested an M5 Pro with 64 GB of memory. There, 99% of frames took less than 76 ms in a 10-minute test, so slower chips may not keep up. Close other apps that use the GPU.
+- **A fast Mac.** VoiceChat has 80 ms to compute each frame of sound. We have only tested an M5 Pro with 64 GB of memory. There, it kept up for about 7 minutes without starting fresh. After that, replies started to come late. Pressing R makes it fast again. Slower chips may not keep up at all. Close other apps that use the GPU.
 - **Probably 32 GB of memory or more.** It uses about 16 GB. banter warns you if your Mac has less than 32 GB.
 - **A 13.9 GB download.** banter uses [an 8-bit version for Macs](https://huggingface.co/mlx-community/NemotronLabs-VoiceChat-11B-8bit), and asks before it downloads.
 
@@ -63,14 +63,20 @@ We played 26 short recordings of computer voices to it, 13 situations with two v
 | Interrupting it | Works: it was quiet within about 1 second |
 | Following simple instructions, such as "count from one to five" | Mostly works |
 | Playing a character from a card | Mostly works: it left one question of eight unanswered |
-| A 4-minute conversation, without fresh starts | Works, and it still knew the topic at the end |
+| A 4-minute conversation, without starting fresh | Works, and it still knew the topic at the end |
 | Remembering names | Unreliable: it avoided the question or got the name wrong |
 | Arithmetic | Simple sums work, word problems do not |
 | Saying "mm-hmm" while it talks | It stops, and does not go on |
 | Pausing in the middle of a sentence | It answers too early, or not at all |
 | Another person talking nearby | Does not work: it stops answering |
 
-In the 10-minute recording, banter started it fresh 8 times: 4 times for the 2-minute limit, 2 times because it stopped answering, once because it repeated itself and once because it made sound without words. It was still answering at the end.
+In the 10-minute recording, without starting fresh:
+
+| Minutes | 99% of frames took less than | What happened |
+| --- | --- | --- |
+| 1 to 3 | 72 ms | Fast enough |
+| 4 to 7 | 79 ms | Just fast enough, with a few late frames |
+| 8 to 10 | 87 ms | Too slow at times. Loud noise began, which banter mutes |
 
 ## Delete the model
 

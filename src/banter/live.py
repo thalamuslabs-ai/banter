@@ -100,7 +100,8 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, keys, firs
         elif dropped:
             advice = ""
             if now - last_skip < FALLING_BEHIND_MS:
-                advice = ". This Mac cannot keep up: close other apps, or use --bits 8 if you are on 16-bit"
+                fresh = f"press {RESTART_KEY} to start fresh, " if keys else ""  # long conversations get slower
+                advice = f". This Mac cannot keep up: {fresh}close other apps, or use --bits 8 if you are on 16-bit"
             last_skip = now
             on_notice(f"the Mac was busy: skipped {dropped / rate:.1f} s of what you said{advice}")
         elif report_late:
