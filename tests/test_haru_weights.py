@@ -5,7 +5,8 @@ import gc
 import numpy as np
 import pytest
 
-from banter.backends.haru import REPO, REVISION, HaruBackend
+from banter.backends.haru import HaruBackend
+from banter.models import HARU
 
 pytestmark = pytest.mark.weights
 CARD = "You are Haru."
@@ -33,7 +34,7 @@ def test_matches_haru_directly(bits):
     gc.collect()
     mx.clear_cache()
 
-    model = load_model(REPO, revision=REVISION, quantize=8 if bits == 8 else None)
+    model = load_model(HARU.repo, revision=HARU.revision, quantize=8 if bits == 8 else None)
     want = conversation(DuplexSession(model, CARD, voice(), DuplexConfig(seed=0)))
     assert [f.text for f in got] == [f.text for f in want]
     assert all(np.array_equal(a.audio, b.audio) for a, b in zip(got, want, strict=True))

@@ -14,13 +14,15 @@ from pathlib import Path
 
 import numpy as np
 
+from . import models
 from .audio import AudioError, load_user_audio, load_voice
-from .backends.haru import REPO, REVISION, HaruBackend
+from .backends.haru import HaruBackend
 from .helper import AudioHelper, HelperError
 from .infer import run
 from .live import converse
 from .memory import MemoryMeter
 from .meter import Meter
+from .models import DEFAULT, MODELS, Model
 
 PACKAGE = "banter-voice"  # the name on PyPI; "banter" was taken
 BUILT_IN_VOICE = Path(__file__).parent / "assets" / "voice_en.wav"  # donated under CC0, see docs/voices-and-characters.mdx
@@ -37,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(title="commands", required=True, metavar="COMMAND")
 
     live = commands.add_parser("run", help="talk to the model through your microphone and speakers")
+    live.add_argument("model", nargs="?", choices=MODELS, default=DEFAULT.name, help=f"which model (default: {DEFAULT.name}); see banter list")
     live.add_argument("--voice", type=Path, default=BUILT_IN_VOICE, help="clip of the voice the model speaks with (default: the built-in voice)")
     live.add_argument(
         "--bits", type=int, choices=(8, 16),
@@ -47,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("--minutes", type=_minutes, default=60, help="stop after this long (default: 60)")
     live.add_argument("--record", type=Path, metavar="WAV", help="save the conversation: you on the left, the model on the right")
     live.add_argument("--report", type=Path, metavar="JSON", help="write timing and memory numbers as JSON")
+    live.add_argument("--yes", action="store_true", help="download the model without asking")
     live.set_defaults(command=run_command)
 
     infer = commands.add_parser("infer", help="play a recording to the model and save its reply")
@@ -54,13 +58,17 @@ def build_parser() -> argparse.ArgumentParser:
     infer.add_argument("output", type=Path, help="the model's reply (.wav)")
     infer.add_argument("--voice", type=Path, default=BUILT_IN_VOICE, help="clip of the voice the model speaks with (default: the built-in voice)")
     infer.add_argument("--bits", type=int, choices=(8, 16), default=8, help="precision of the language model (default: 8)")
-    infer.add_argument("--model", help="checkpoint directory (default: download Haru-4B)")
+    infer.add_argument("--model", default=DEFAULT.name, help=f"name from banter list, or a folder with its weights (default: {DEFAULT.name})")
     infer.add_argument("--card", type=Path, help="text file describing the character")
     infer.add_argument("--seed", type=_seed, help="make the run repeatable")
     infer.add_argument("--realtime", action="store_true", help="feed the recording at the speed it was spoken")
     infer.add_argument("--stereo", action="store_true", help="write the user on the left and the model on the right")
     infer.add_argument("--report", type=Path, help="write timing and memory numbers as JSON")
+    infer.add_argument("--yes", action="store_true", help="download the model without asking")
     infer.set_defaults(command=infer_command)
+
+    listing = commands.add_parser("list", help="show the models you can use")
+    listing.set_defaults(command=list_command)
     return parser
 
 
@@ -80,18 +88,42 @@ def _minutes(text: str) -> float:
     return minutes
 
 
+def list_command(args: argparse.Namespace) -> None:
+    print(f"{'NAME':<12}{'MODEL':<26}{'DOWNLOAD':<11}ON THIS MAC")
+    for model in MODELS.values():
+        default = "  (default)" if model is DEFAULT else ""
+        here = "yes" if models.is_downloaded(model) else "no"
+        print(f"{model.name:<12}{model.title:<26}{f'{model.download_gb:g} GB':<11}{here}{default}")
+        print(f"{'':<12}Know its limits: {model.limits}")
+
+
+def _confirm_download(model: Model, yes: bool) -> None:
+    """Ask before a large download. Returns only if the model is here or may be downloaded."""
+    if yes or models.is_downloaded(model):
+        return
+    print(f"{model.title} is not on this Mac yet. To see all models: banter list")
+    if not sys.stdin.isatty():
+        raise CommandError(f"{model.title} was not downloaded ({model.download_gb:g} GB). Add --yes to allow it.")
+    print(f"Download {model.download_gb:g} GB? [Y/n] ", end="", flush=True)
+    answer = sys.stdin.readline()  # empty after Ctrl-D, unlike a plain Return
+    if answer.strip().lower() not in ("", "y", "yes") or not answer:
+        raise CommandError(f"{model.title} was not downloaded")
+
+
 def run_command(args: argparse.Namespace) -> None:
     _check_outputs(args.record, args.report, [args.voice, args.card])
     voice = load_voice(args.voice)
     card = _read_card(args.card)
     helper = AudioHelper()
     helper.check()  # before the slow model load
+    model = MODELS[args.model]
+    _confirm_download(model, args.yes)
 
     bits = args.bits or (16 if _memory_gb() >= FULL_PRECISION_GB else 8)
     seed = secrets.randbelow(2**32) if args.seed is None else args.seed
     settings = f"{bits}-bit, seed {seed}"
     memory = MemoryMeter()
-    print(f"Loading the model, {settings} (the first run downloads about 10.5 GB)...", flush=True)
+    print(f"Loading {model.title}, {settings}...", flush=True)
     backend = _load_backend(None, bits)
     memory.loaded()
 
@@ -157,15 +189,18 @@ def infer_command(args: argparse.Namespace) -> None:
 
     # Everything that can be wrong with the arguments is checked before the slow model load.
     _check_outputs(args.output, args.report, [args.input, args.voice, args.card])
-    if args.model and not Path(args.model).expanduser().is_dir():
-        raise CommandError(f"no such model folder: {args.model}")
+    folder = None if args.model in MODELS else args.model
+    if folder and not Path(folder).expanduser().is_dir():
+        raise CommandError(f"no such model or folder: {folder}")
     user = load_user_audio(args.input)
     voice = load_voice(args.voice)
     card = _read_card(args.card)
 
+    if not folder:
+        _confirm_download(MODELS[args.model], args.yes)
     memory = MemoryMeter()
-    print("Loading the model (the first run downloads about 10.5 GB)...", flush=True)
-    backend = _load_backend(args.model, args.bits)
+    print(f"Loading {folder or MODELS[args.model].title}...", flush=True)
+    backend = _load_backend(folder, args.bits)
     memory.loaded()
 
     result = run(backend.session(voice, card, args.seed), backend, user, args.realtime)
@@ -178,7 +213,7 @@ def infer_command(args: argparse.Namespace) -> None:
     timings = result.timings.report()
     if args.report:
         extra = {"realtime": args.realtime, **timings, **memory.report()}
-        _write_report(args.report, args.model, args.bits, args.seed, text, extra)
+        _write_report(args.report, folder, args.bits, args.seed, text, extra)
     _print_timings(timings)
     print(f"Reply saved to {args.output}")
     print(text)
@@ -186,8 +221,8 @@ def infer_command(args: argparse.Namespace) -> None:
 
 def _write_report(path: Path, model: str | None, bits: int, seed: int | None, text: str, extra: dict) -> None:
     info = {
-        "model": model or REPO,
-        "revision": None if model else REVISION,
+        "model": model or DEFAULT.repo,
+        "revision": None if model else DEFAULT.revision,
         "versions": {name: metadata.version(name) for name in (PACKAGE, "haru-speech-mlx", "mlx")},
         "bits": bits,
         "seed": seed,

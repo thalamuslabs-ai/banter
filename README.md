@@ -39,8 +39,8 @@ Use one of them, not both. The package is called `banter-voice` on PyPI, and the
 banter run
 ```
 
-1. The first run downloads about 10.5 GB of weights.
-2. If macOS asks, allow your terminal app to use the microphone.
+1. If macOS asks, allow your terminal app to use the microphone.
+2. The first time, banter asks before it downloads the model, about 10.5 GB. Press Return to accept.
 3. When you see `Listening`, start talking.
 4. Press Ctrl-C to stop.
 
@@ -55,8 +55,11 @@ Run `banter --help`, or `--help` after a command, for a short version of this se
 ### `banter run`: talk to the model
 
 ```bash
-banter run
+banter run          # the default model, Haru-4B
+banter run haru     # or choose one by name
 ```
+
+banter asks before it downloads a model for the first time.
 
 | Option | What it does |
 | --- | --- |
@@ -67,6 +70,7 @@ banter run
 | `--minutes 10` | Stop after this long. The default is 60. |
 | `--record talk.wav` | Save the conversation, with you on the left and the model on the right. |
 | `--report talk.json` | Save timing and memory numbers, the settings, and the text of what the model said. See [reports](https://docs.banter.thalamuslabs.ai/reports). |
+| `--yes` | Download the model without asking first. |
 
 ### `banter infer`: use a recording
 
@@ -78,7 +82,7 @@ banter infer conversation.wav reply.wav --stereo --report report.json
 
 `conversation.wav` is you talking, with pauses for the model to answer. If a recording cannot be read, the error shows the command that converts it.
 
-`--voice`, `--card` and `--report` work as above. The others are:
+`--voice`, `--card`, `--report` and `--yes` work as above. The others are:
 
 | Option | What it does |
 | --- | --- |
@@ -86,9 +90,13 @@ banter infer conversation.wav reply.wav --stereo --report report.json
 | `--seed 1234` | Make the run repeatable. |
 | `--stereo` | Save both sides: you on the left, the model on the right. |
 | `--realtime` | Feed the recording at the speed it was spoken, for realistic timings. |
-| `--model folder` | Load the model from a folder instead of downloading Haru-4B. |
+| `--model haru` | Which model to use: a name from `banter list`, or a folder with Haru-4B's weights. The default is `haru`. |
 
 The recording and the reply are required. The reply must be a `.wav` file.
+
+### `banter list`: see the models
+
+Shows every model you can use, how large its download is, whether it is already on your Mac, and where to read about its limits.
 
 ### `banter --version`
 

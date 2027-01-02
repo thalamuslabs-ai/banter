@@ -17,7 +17,7 @@ assert "mlx" not in sys.modules and "mlx.core" not in sys.modules
 """
 
 
-@pytest.mark.parametrize("command", [[], ["run"], ["infer"]])
+@pytest.mark.parametrize("command", [[], ["run"], ["infer"], ["list"]])
 def test_help_does_not_import_mlx(command):
     result = subprocess.run([sys.executable, "-c", SCRIPT, *command, "--help"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
