@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from banter import cli, models
-from banter.backends.voicechat import LIMIT_NOTICE, LOOP_NOTICE, NOISE_NOTICE, STUCK_NOTICE, VoiceChatBackend, VoiceChatSession, Watch
+from banter.backends.voicechat import LIMIT_NOTICE, LOOP_NOTICE, MUTE_NOTICE, NOISE_NOTICE, STUCK_NOTICE, VoiceChatBackend, VoiceChatSession, Watch
 from banter.models import VOICECHAT
 from fakes import FakeBackend
 from test_cli_infer import infer, paths  # noqa: F401 (fixture)
@@ -85,6 +85,11 @@ def test_may_end_every_reply_the_same_way():
             assert guard.update(QUIET, TALK, f" {word}") is None
 
 
+def test_notices_words_without_sound():
+    notice, when = watch((2, TALK, QUIET, ""), (1, QUIET, QUIET, "word"), (10, QUIET, QUIET, ""))
+    assert notice == MUTE_NOTICE and when == pytest.approx(5, abs=0.2)
+
+
 def test_dots_are_not_an_answer():
     notice, when = watch((2, TALK, QUIET, ""), (20, QUIET, QUIET, "."))
     assert notice == STUCK_NOTICE and when == pytest.approx(7, abs=0.2)
@@ -122,7 +127,7 @@ def test_turns_are_separated_by_a_space():
 def chat(monkeypatch):
     fake = FakeBackend()
     fake.sample_rate, fake.loads = 24_000, []
-    monkeypatch.setattr(VoiceChatBackend, "load", lambda model=None, bits=4: fake.loads.append((model, bits)) or fake)
+    monkeypatch.setattr(VoiceChatBackend, "load", lambda model=None, bits=8: fake.loads.append((model, bits)) or fake)
     monkeypatch.setattr(models, "is_downloaded", lambda model: True)
     monkeypatch.setattr(cli, "_memory_gb", lambda: 64)
     return fake
@@ -131,7 +136,7 @@ def chat(monkeypatch):
 def test_run(chat, helper, capsys):  # noqa: F811
     assert cli.main(["run", "voicechat"]) == 0
     output = capsys.readouterr().out
-    assert chat.loads == [(None, 4)] and "4-bit" in output and VOICECHAT.note in output
+    assert chat.loads == [(None, 8)] and "8-bit" in output and VOICECHAT.note in output
     voice, card, _ = chat.requests[0]
     assert voice is None and card.startswith("You are an AI voice assistant") and card.isascii()
 
@@ -146,7 +151,7 @@ def test_notices_reach_the_user(chat, helper, monkeypatch, paths, capsys):  # no
 
 @pytest.mark.parametrize(
     "options, message",
-    [(["--voice", "voice.wav"], "one voice of its own"), (["--bits", 16], "only 4"), (["--card", "card.txt"], "ASCII")],
+    [(["--voice", "voice.wav"], "one voice of its own"), (["--bits", 16], "only 8"), (["--card", "card.txt"], "ASCII")],
 )
 def test_options_it_lacks_fail_before_the_microphone(folder, chat, helper, capsys, options, message):  # noqa: F811
     (folder / "card.txt").write_text("You are Zoë.")
@@ -157,4 +162,4 @@ def test_options_it_lacks_fail_before_the_microphone(folder, chat, helper, capsy
 def test_warns_on_a_small_mac(chat, helper, monkeypatch, capsys):  # noqa: F811
     monkeypatch.setattr(cli, "_memory_gb", lambda: 16)
     assert cli.main(["run", "voicechat"]) == 0
-    assert "24 GB" in capsys.readouterr().out
+    assert "32 GB" in capsys.readouterr().out

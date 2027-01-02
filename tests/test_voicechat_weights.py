@@ -1,4 +1,4 @@
-"""VoiceChat with its real weights (9.2 GB), from the Hugging Face cache only."""
+"""VoiceChat with its real weights (13.9 GB), from the Hugging Face cache only."""
 
 import subprocess
 

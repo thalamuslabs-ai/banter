@@ -39,16 +39,16 @@ HARU = Model(
 VOICECHAT = Model(
     name="voicechat",
     title="NemotronLabs VoiceChat",
-    repo="mlx-community/NemotronLabs-VoiceChat-11B-4bit",  # NVIDIA's model, converted for Macs
-    revision="dffd203fef7a380081da89479c55848e50b98413",
+    repo="mlx-community/NemotronLabs-VoiceChat-11B-8bit",  # NVIDIA's model, converted for Macs
+    revision="446fc83f6cde720e7fd9ad7e29d7acb3adbb8967",
     files=(
-        "config.json", "model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors",
-        "model.safetensors.index.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json",
+        "config.json", "model-00001-of-00003.safetensors", "model-00002-of-00003.safetensors",
+        "model-00003-of-00003.safetensors", "model.safetensors.index.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json",
     ),
-    download_gb=9.2,
+    download_gb=13.9,
     limits="https://docs.banter.thalamuslabs.ai/voicechat#known-limits",
-    bits=(4,),
-    memory_gb=24,  # a guess: it needs about 11 GB, and a 16 GB Mac gives the GPU about that much
+    bits=(8,),  # 4-bit forgets names, ignores instructions and breaks down sooner
+    memory_gb=32,  # a guess: it needs about 16 GB, more than a 16 GB Mac has and about all a 24 GB Mac gives the GPU
     package="mlx-audio",
     card="voicechat_en.txt",
     takes_voice=False,

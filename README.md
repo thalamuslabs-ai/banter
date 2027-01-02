@@ -64,7 +64,7 @@ banter asks before it downloads a model for the first time.
 | Option | What it does |
 | --- | --- |
 | `--voice voice.wav` | A clip of the voice the model speaks with: at least 3 seconds of speech from one person. The default is the built-in voice. VoiceChat always uses its own voice. |
-| `--bits 8` or `--bits 16` | Precision of the language model. For Haru-4B, the default is 16 on Macs with 32 GB of memory or more, otherwise 8. VoiceChat is always 4-bit. |
+| `--bits 8` or `--bits 16` | Precision of the language model. For Haru-4B, the default is 16 on Macs with 32 GB of memory or more, otherwise 8. VoiceChat is always 8-bit. |
 | `--card card.txt` | A text file describing the [character](https://docs.banter.thalamuslabs.ai/voices-and-characters#character) the model plays. |
 | `--seed 1234` | Repeat the random choices of an earlier conversation. The default is random. |
 | `--minutes 10` | Stop after this long. The default is 60. |

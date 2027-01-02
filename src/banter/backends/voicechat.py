@@ -20,6 +20,7 @@ FRAME_SECONDS = 0.08
 LIMIT_NOTICE = "VoiceChat started fresh, as it does about every 2 minutes: it no longer knows what you said before"
 STUCK_NOTICE = "VoiceChat stopped answering, so it started fresh: please say that again"
 LOOP_NOTICE = "VoiceChat kept repeating itself, so it started fresh: please say that again"
+MUTE_NOTICE = "VoiceChat lost its voice, so it started fresh: please say that again"
 NOISE_NOTICE = "VoiceChat made noise instead of speech, so it started fresh: please say that again"
 
 
@@ -38,6 +39,7 @@ class Watch:
     NO_REPLY_WHILE_TALKING = 45.0
     MIN_SPEECH = 0.5  # shorter sounds, such as a cough, need no reply
     WORDLESS = 10.0
+    SOUNDLESS = 3.0  # after the first word of a reply
     LOOP_WORDS, LOOP_TIMES = 12, 3  # the same words in a row, this often. At 8 words, good conversations set it off
     LOUD_FRAMES = 3
     QUIET_DB, LOUD_DB = -45.0, -15.0
@@ -48,6 +50,7 @@ class Watch:
         self._wordless = 0.0
         self._loud = 0
         self._said = ""
+        self._soundless: float | None = None  # time since a word that has had no sound yet
 
     def update(self, user: np.ndarray, reply: np.ndarray, text: str) -> str | None:
         """Take one frame of both sides. Returns what to tell the user if it is time to start fresh."""
@@ -62,6 +65,12 @@ class Watch:
             self._unanswered = self._waiting = self._wordless = 0.0
         elif reply_db > self.QUIET_DB:
             self._wordless += step
+        if reply_db > self.QUIET_DB:
+            self._soundless = None
+        elif self._soundless is not None:
+            self._soundless += step
+        elif text:
+            self._soundless = 0.0
         if user_talks:
             self._unanswered += step
         if self._unanswered:
@@ -70,6 +79,8 @@ class Watch:
 
         if self._loud >= self.LOUD_FRAMES or self._wordless >= self.WORDLESS:
             return NOISE_NOTICE
+        if self._soundless is not None and self._soundless >= self.SOUNDLESS:
+            return MUTE_NOTICE
         if text and self._repeats():
             return LOOP_NOTICE
         expects_reply = self._unanswered >= self.MIN_SPEECH
@@ -138,7 +149,7 @@ class VoiceChatBackend:
         self._model = model
 
     @classmethod
-    def load(cls, model: str | None = None, bits: int = 4) -> VoiceChatBackend:
+    def load(cls, model: str | None = None, bits: int = 8) -> VoiceChatBackend:
         """Load from a local directory, or the pinned revision on Hugging Face."""
         if bits not in VOICECHAT.bits:
             raise ValueError(f"bits must be one of {VOICECHAT.bits}")
@@ -148,7 +159,9 @@ class VoiceChatBackend:
         from mlx_audio.sts import load
 
         with _nothing_from_other_repos(folder):
-            return cls(load(folder))
+            loaded = load(folder)
+        _skip_unused_work(loaded)
+        return cls(loaded)
 
     def session(self, voice: np.ndarray | None, card: str, seed: int | None) -> VoiceChatSession:
         """``voice`` is ignored: the model has one voice of its own."""
@@ -182,9 +195,45 @@ def _copy(session):
     return copy.deepcopy(session, {id(part): part for part in shared})
 
 
+def _skip_unused_work(model) -> None:
+    """Leave out what does not change the reply. A frame takes about 66 instead of 71 ms on an M5 Pro.
+
+    The same seed gives the same words, and sound that differs by less than -140 dB.
+    """
+    import mlx.core as mx
+    from mlx_audio.sts.models.nemotron_voicechat.tts import MoGHead, apply_top_p
+
+    class OneMeanMoGHead(MoGHead):
+        """Picks one of 1,024 means, like the original, but computes only that one."""
+
+        def infer(self, inputs, *, guidance_scale, top_p):
+            for layer in self.mlp_stack:
+                inputs = layer(inputs)
+            if guidance_scale > 0:
+                conditional, unconditional = mx.split(inputs, 2, axis=0)
+                inputs = conditional + guidance_scale * (conditional - unconditional)
+            log_probabilities = mx.log(mx.softmax(self.proj_logits(inputs), axis=-1))
+            if 0 < top_p < 1:
+                log_probabilities = apply_top_p(log_probabilities, top_p)
+            chosen = mx.random.categorical(log_probabilities)
+            weights = self.proj_mus.weight.reshape(self.num_predictions, self.low_rank, -1)[chosen]
+            mean = mx.einsum("btol,btl->bto", self.low_mat[chosen], (weights @ inputs[..., None]).squeeze(-1))
+            log_stds = mx.maximum(self.proj_logs(inputs), self.min_log_std)
+            return mean * mx.exp(log_stds) + self.proj_else(inputs), log_stds
+
+    model.tts_model.tts_model.mog_head.__class__ = OneMeanMoGHead
+
+    # This part calls tools. We offer none, and then it always says "nothing".
+    nothing = mx.zeros((1, 1, model.config.llm.vocab_size), mx.bfloat16)
+    nothing[..., model.config.pad_token_id] = 1
+    model.stt_model.pop("function_head")
+    object.__setattr__(model.stt_model, "function_head", lambda hidden: nothing)
+    mx.clear_cache()
+
+
 def _listen_in_16_bit(session) -> None:
     """mlx-audio 0.6.13 feeds 32-bit sound to the 16-bit listening part, which converts its weights on every
-    frame. Converting the sound instead takes a frame from about 72 to 58 ms on an M5 Pro."""
+    frame. Converting the sound instead takes a frame about 14 ms less on an M5 Pro."""
     session._mel_stream = _SixteenBit(session._mel_stream)
 
 
