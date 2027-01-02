@@ -24,7 +24,7 @@ wheels = [
 
 [[package]]
 name = "banter-voice"
-version = "0.1.0a1"
+version = "0.1.0a2"
 source = { editable = "." }
 dependencies = [
     { name = "haru-speech-mlx" },
