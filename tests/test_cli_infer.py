@@ -36,7 +36,8 @@ def backend(monkeypatch):
 
 
 @pytest.fixture
-def paths(tmp_path):
+def paths(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "is_downloaded", lambda model: True)  # whatever this Mac has
     sf.write(tmp_path / "in.wav", tone(0.0005), 24_000)  # 12 samples: 3 fake frames
     sf.write(tmp_path / "voice.wav", tone(4), 24_000)
     return tmp_path
