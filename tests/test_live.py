@@ -1,4 +1,5 @@
 import re
+from dataclasses import replace
 from itertools import chain, repeat
 
 import numpy as np
@@ -6,7 +7,7 @@ import pytest
 
 from banter.helper import HelperError
 from banter.live import converse
-from fakes import FakeBackend, FakeHelper, TimedHelper
+from fakes import FakeBackend, FakeHelper, FakeKeys, TimedHelper
 
 
 def talk(helper, on_step=None, **options):
@@ -160,3 +161,31 @@ def test_a_mac_that_keeps_falling_behind_gets_advice():
     _, _, _, notices = talk_with_times(repeat(125), seconds=30)
     skipped = [notice for notice in notices if "skipped" in notice]
     assert "--bits 8" not in skipped[0] and "--bits 8" in skipped[1]
+
+
+def test_r_starts_fresh_without_stopping_the_conversation():
+    helper = FakeHelper(blocks=5)
+    result, frames, notices = talk(helper, keys=FakeKeys(2))
+    assert [frame.text for _, frame, _ in frames] == ["hi", " 1", " 2", "new", " 4", " 5"]
+    np.testing.assert_array_equal(helper.played[4], np.full(4, 0.25))  # after the lead-in, frame 0 and two replies
+    assert notices == ["started fresh: it no longer knows what you said before"]
+    assert result.timings.report()["frames"] == 4  # like frame 0, a fresh start is not a normal frame
+
+
+def test_a_slow_fresh_start_gives_no_warning():
+    helper = FakeHelper(blocks=40)
+    keys = FakeKeys(0)
+    pressed = keys.pressed
+    keys.pressed = lambda key: pressed(key) and (helper.arrive(15) or True)
+    result, _, notices = talk(helper, keys=keys)
+    assert result.dropped_mic_ms > 0 and len(notices) == 1
+
+
+@pytest.mark.parametrize("keys, hint", [(FakeKeys(), ": press R to start fresh"), (None, "")])
+def test_problems_are_reported_and_never_start_fresh(keys, hint):
+    helper, backend, notices = FakeHelper(blocks=3), FakeBackend(), []
+    session = backend.session(None, "", 0)
+    step = session.step
+    session.step = lambda user: replace(step(user), notice="it is stuck")
+    converse(session, backend, helper, lambda *_: None, notices.append, keys=keys)
+    assert notices == [f"it is stuck{hint}"] * 3 and not any(isinstance(step, str) for step in session.steps)

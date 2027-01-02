@@ -4,21 +4,27 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..models import HARU
 from .base import FrameOut
-
-REPO = "higurashi-ai/Haru-4B"
-REVISION = "8d6e83bcd3701a76fc27a764965665da1df7da78"
 
 
 class HaruSession:
-    def __init__(self, session):
-        self._session = session
+    """``fresh`` returns a new conversation with the given number, counting from 0."""
+
+    def __init__(self, fresh):
+        self._fresh, self._number = fresh, 0
+        self._session = fresh(0)
 
     def start(self) -> FrameOut:
         return _frame_out(self._session.start())
 
     def step(self, user_audio: np.ndarray) -> FrameOut:
         return _frame_out(self._session.step(user_audio))
+
+    def restart(self) -> FrameOut:
+        self._number += 1
+        self._session = self._fresh(self._number)
+        return self.start()
 
 
 class HaruBackend:
@@ -39,12 +45,17 @@ class HaruBackend:
             raise ValueError("bits must be 8 or 16")
         from haru_mlx import load_model
 
-        return cls(load_model(model or REPO, revision=REVISION, quantize=8 if bits == 8 else None))
+        return cls(load_model(model or HARU.repo, revision=HARU.revision, quantize=8 if bits == 8 else None))
 
     def session(self, voice: np.ndarray, card: str, seed: int | None) -> HaruSession:
         from haru_mlx import DuplexConfig, DuplexSession
 
-        return HaruSession(DuplexSession(self._model, card, voice, DuplexConfig(seed=seed)))
+        def fresh(number: int) -> DuplexSession:
+            # The same seed would make the same choices again, and some conversations sound better than others.
+            own_seed = seed if seed is None else (seed + number) % 2**32
+            return DuplexSession(self._model, card, voice, DuplexConfig(seed=own_seed))
+
+        return HaruSession(fresh)
 
 
 def _frame_out(frame) -> FrameOut:

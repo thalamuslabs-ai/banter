@@ -9,6 +9,12 @@ banter run
 
 banter checks the microphone, loads the model and then listens. You can talk at any time, also while the model is speaking. Echo cancellation keeps the model from hearing itself through your speakers.
 
+## Start fresh
+
+Press R when the model gets stuck, repeats itself or behaves strangely. It starts a new conversation at once, without loading again, and forgets everything you said before. banter never does this by itself.
+
+## Stop
+
 Press Ctrl-C to stop. A conversation also stops by itself after 60 minutes, or after the time you set with `--minutes`.
 
 A conversation cannot be paused: Ctrl-Z ends it too, so the microphone does not stay on.
@@ -18,7 +24,7 @@ A conversation cannot be paused: Ctrl-Z ends it too, so the microphone does not 
 The model's words appear as it says them. Below them is a status line:
 
 ```text
-53 ms  p50 53  p99 55  budget 133  delay 91 ms
+53 ms  p50 53  p99 55  budget 133  delay 91 ms  [R] start fresh  [Ctrl-C] stop
 ```
 
 | Part | Meaning |

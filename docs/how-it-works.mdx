@@ -12,7 +12,7 @@ banter has two parts:
 
 ## Keeping up with you
 
-Sound moves in frames. For Haru-4B, a frame is 133 ms long, so the model must finish each one in less than 133 ms.
+Sound moves in frames. For Haru-4B, a frame is 133 ms long, so the model must finish each one in less than 133 ms. For VoiceChat, it is 80 ms.
 
 - banter keeps a short buffer of the model's sound, starting at 80 ms, to hide small variations.
 - If a reply comes late, you hear a short gap and the delay grows. When the delay is over 400 ms, banter shortens silent parts of the model's sound to catch up. It does not cut speech.

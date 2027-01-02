@@ -15,6 +15,7 @@ class FrameOut:
     audio: np.ndarray  # float32, frame_samples long
     text: str
     ms: float  # compute time of this frame
+    notice: str = ""  # something the user should know now
 
 
 class Session(Protocol):
@@ -28,6 +29,10 @@ class Session(Protocol):
         """Take user frame ``k`` and return model frame ``k + 1``."""
         ...
 
+    def restart(self) -> FrameOut:
+        """Forget the conversation and return the first frame of a new one."""
+        ...
+
 
 class Backend(Protocol):
     """A loaded model. Use it only from the thread that loaded it."""
@@ -36,4 +41,4 @@ class Backend(Protocol):
     frame_samples: int
     budget_ms: float
 
-    def session(self, voice: np.ndarray, card: str, seed: int | None) -> Session: ...
+    def session(self, voice: np.ndarray | None, card: str, seed: int | None) -> Session: ...

@@ -1,0 +1,85 @@
+---
+title: "NemotronLabs VoiceChat"
+description: "How to use VoiceChat in banter, what it needs, and its known limits."
+---
+
+[NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) is an 11B full-duplex voice model by NVIDIA, under the OpenMDW 1.1 license. It speaks English, with one built-in voice. Compared with [Haru-4B](/haru-4b), it is more of an assistant.
+
+```bash
+banter run voicechat
+```
+
+## What it needs
+
+- **A fast Mac.** VoiceChat has 80 ms to compute each frame of sound. We have only tested an M5 Pro with 64 GB of memory. There, it kept up for about 7 minutes without starting fresh. After that, replies started to come late. Pressing R makes it fast again. Slower chips may not keep up at all. Close other apps that use the GPU.
+- **Probably 32 GB of memory or more.** It uses about 16 GB. banter warns you if your Mac has less than 32 GB.
+- **A 13.9 GB download.** banter uses [an 8-bit version for Macs](https://huggingface.co/mlx-community/NemotronLabs-VoiceChat-11B-8bit), and asks before it downloads.
+
+## What is different from Haru-4B
+
+- **It can break down after about 2 minutes.** NVIDIA trained it on at most 2 minutes of sound. After that it may repeat itself, stop answering or lose its voice. Press R to [start fresh](/conversations#start-fresh): it works again at once, but forgets what you said before.
+- **banter tells you when something seems wrong,** but never starts fresh by itself. It only mutes very loud noise, to protect your ears.
+- **You cannot change the voice.** `--voice` does not work with this model.
+- **You can change the [character](/voices-and-characters#character)** with `--card`. Use plain ASCII text, without accents, curly quotes or emoji. Without a card, it is NVIDIA's voice assistant. The words of a card matter: with one long card we tried, VoiceChat did not answer the first question in 11 of 18 tries. If it stays silent, try a shorter card.
+
+## Known limits
+
+### What NVIDIA says
+
+From [Known Limitations](https://github.com/NVIDIA-NeMo/Speech/blob/nemotron-labs-voicechat/README.md#known-limitations) in NVIDIA's README, read on Jan 2, 2027. These are the parts that matter most in a conversation; the link has the full list.
+
+**Long conversations**
+
+> NemotronLabs VoiceChat is trained with no more than 2-min long audio context windows. Conversational context beyond this window may not be retained reliably.
+
+> It may also hallucinate facts or self-identity, and can degrade into non-recoverable gibberish after several turns.
+
+> Spoken output may end early, and sessions can get stuck in a word/sentence loop.
+
+**Answers**
+
+> The model can make reasoning errors or provide incorrect/incomplete information. NemotronLabs VoiceChat was not explicitly trained for reasoning or alignment. Its performance on tasks requiring multi-step reasoning, arithmetic, or safety-aligned behavior may therefore be limited.
+
+> Instruction following can be unreliable (for example response length or language switching).
+
+**Taking turns**
+
+> It may also repeat canned or irrelevant replies, enter clarification/refusal loops, or cut off the user on mid-sentence pauses.
+
+> After finishing a turn, the model may continue speaking or start new agent turns without further user input (runaway continuation / self-talk), including in tool-calling sessions.
+
+**Noise**
+
+> Finally, the model is not suitable for noisy or highly reverberant environments, especially where background speech may occur.
+
+### What we saw
+
+We played 26 short recordings of computer voices to it, 13 situations with two voices each, and one 10-minute recording of a person. All on an M5 Pro. The two voices often went differently, so expect the same from yours.
+
+| Situation | Result |
+| --- | --- |
+| Small talk and simple facts | Works, with a wrong answer now and then |
+| Steady background noise | Works |
+| Interrupting it | Works: it was quiet within about 1 second |
+| Following simple instructions, such as "count from one to five" | Mostly works |
+| Playing a character from a card | Mostly works: it left one question of eight unanswered |
+| A 4-minute conversation, without starting fresh | Works, and it still knew the topic at the end |
+| Remembering names | Unreliable: it avoided the question or got the name wrong |
+| Arithmetic | Simple sums work, word problems do not |
+| Saying "mm-hmm" while it talks | It stops, and does not go on |
+| Pausing in the middle of a sentence | It answers too early, or not at all |
+| Another person talking nearby | Does not work: it stops answering |
+
+In the 10-minute recording, without starting fresh:
+
+| Minutes | 99% of frames took less than | What happened |
+| --- | --- | --- |
+| 1 to 3 | 72 ms | Fast enough |
+| 4 to 7 | 79 ms | Just fast enough, with a few late frames |
+| 8 to 10 | 87 ms | Too slow at times. Loud noise began, which banter mutes |
+
+## Delete the model
+
+```bash
+rm -r ~/.cache/huggingface/hub/models--mlx-community--NemotronLabs-VoiceChat-11B-8bit
+```

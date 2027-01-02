@@ -4,9 +4,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from banter import cli
+from banter import cli, models
 from banter.audio import load_voice
-from banter.backends.haru import REVISION, HaruBackend
+from banter.backends.haru import HaruBackend
+from banter.models import HARU
 from fakes import FakeBackend
 
 REPORT_KEYS = {
@@ -30,11 +31,13 @@ def backend(monkeypatch):
         return fake
 
     monkeypatch.setattr(HaruBackend, "load", load)
+    monkeypatch.setattr(models, "is_downloaded", lambda model: True)
     return fake
 
 
 @pytest.fixture
-def paths(tmp_path):
+def paths(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "is_downloaded", lambda model: True)  # whatever this Mac has
     sf.write(tmp_path / "in.wav", tone(0.0005), 24_000)  # 12 samples: 3 fake frames
     sf.write(tmp_path / "voice.wav", tone(4), 24_000)
     return tmp_path
@@ -54,7 +57,7 @@ def test_writes_reply_and_report(paths, backend):
     assert set(report) == REPORT_KEYS
     assert (report["frames"], report["bits"], report["realtime"], report["text"]) == (2, 8, False, "hi 1 2")
     assert report["working_set_limit_bytes"] > 0 and report["chip"].startswith("Apple")
-    assert report["seed"] == 7 and report["revision"] == REVISION
+    assert report["seed"] == 7 and report["revision"] == HARU.revision
     assert set(report["versions"]) == {"banter-voice", "haru-speech-mlx", "mlx"} and all(report["versions"].values())
     assert backend.loads == [(None, 8)]
     voice, card, seed = backend.requests[0]
@@ -164,7 +167,7 @@ def test_ctrl_c_is_not_a_traceback(paths, monkeypatch, capsys):
 
 def test_missing_model_folder_is_not_looked_up_online(paths, backend, capsys):
     assert infer(paths, "--model", "models/haru") == 1
-    assert backend.loads == [] and "no such model folder: models/haru" in capsys.readouterr().err
+    assert backend.loads == [] and "no such model or folder: models/haru" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("seed", ["-1", "18446744073709551616", "abc"])
