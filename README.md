@@ -137,6 +137,9 @@ Noticed something else? Please [open an issue](https://github.com/thalamuslabs-a
 
 "Live" means you can talk to it through your Mac's microphone and speakers.
 
+> [!IMPORTANT]
+> Every model has its own limits. Before you use one, read its page in our documentation, which quotes what its makers say and adds what we saw in our tests: [Haru-4B](https://docs.banter.thalamuslabs.ai/haru-4b#known-limits) and [VoiceChat](https://docs.banter.thalamuslabs.ai/voicechat#known-limits) (not live yet).
+
 ### Not live yet
 
 Other full-duplex voice models with downloadable weights. None of them works in banter today, and being listed is not a promise. After VoiceChat and PersonaPlex, we choose what comes next from what users ask for.

@@ -1,0 +1,47 @@
+---
+title: "NemotronLabs VoiceChat"
+description: "Planned next in banter: what to expect from it, and its known limits."
+---
+
+<Note>VoiceChat does not work in banter yet. This page shares what we know so far, and will change as we test.</Note>
+
+[NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) is an 11B full-duplex voice model by NVIDIA, under the OpenMDW 1.1 license. It speaks English, with one built-in voice.
+
+## Known limits
+
+### What NVIDIA says
+
+From [Known Limitations](https://github.com/NVIDIA-NeMo/Speech/blob/nemotron-labs-voicechat/README.md#known-limitations) in NVIDIA's README, read on Jan 2, 2027. These are the parts that matter most in a conversation; the link has the full list.
+
+**Long conversations**
+
+> NemotronLabs VoiceChat is trained with no more than 2-min long audio context windows. Conversational context beyond this window may not be retained reliably.
+
+> It may also hallucinate facts or self-identity, and can degrade into non-recoverable gibberish after several turns.
+
+> Spoken output may end early, and sessions can get stuck in a word/sentence loop.
+
+**Answers**
+
+> The model can make reasoning errors or provide incorrect/incomplete information. NemotronLabs VoiceChat was not explicitly trained for reasoning or alignment. Its performance on tasks requiring multi-step reasoning, arithmetic, or safety-aligned behavior may therefore be limited.
+
+> Instruction following can be unreliable (for example response length or language switching).
+
+**Taking turns**
+
+> It may also repeat canned or irrelevant replies, enter clarification/refusal loops, or cut off the user on mid-sentence pauses.
+
+> After finishing a turn, the model may continue speaking or start new agent turns without further user input (runaway continuation / self-talk), including in tool-calling sessions.
+
+**Noise**
+
+> Finally, the model is not suitable for noisy or highly reverberant environments, especially where background speech may occur.
+
+### What we saw
+
+One early test outside banter, with a 10-minute recording of a person talking, on an M5 Pro with a 4-bit version of the model for Macs:
+
+- **First 2 minutes:** it mostly stayed on topic, with some broken or cut-off sentences.
+- **After about 2 minutes:** it repeated the same few sentences.
+- **After about 3.5 minutes:** it stopped answering.
+- **After about 7.5 minutes:** it made loud sound without words. We do not know yet whether this comes from the model or from the Mac version.
