@@ -17,13 +17,14 @@ def build(project, out):
     return subprocess.run(["uv", "build", "--wheel", "--out-dir", out, project], capture_output=True, text=True)
 
 
-def test_wheel_contains_an_executable_helper(tmp_path):
+def test_wheel_contains_the_helper_and_the_voice(tmp_path):
     result = build(ROOT, tmp_path)
     assert result.returncode == 0, result.stderr
     [wheel] = tmp_path.glob("*.whl")
     assert wheel.name.startswith("banter_voice-") and wheel.name.endswith("-py3-none-macosx_14_0_arm64.whl")
     info = ZipFile(wheel).getinfo("banter/bin/banter-audio")
     assert info.external_attr >> 16 & 0o111
+    assert ZipFile(wheel).getinfo("banter/assets/voice_en.wav").file_size > 0
 
 
 @pytest.fixture

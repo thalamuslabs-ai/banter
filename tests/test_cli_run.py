@@ -6,6 +6,7 @@ import pytest
 import soundfile as sf
 
 from banter import cli
+from banter.audio import load_voice
 from banter.backends.haru import HaruBackend
 from banter.helper import HelperError
 from fakes import FakeHelper
@@ -46,6 +47,11 @@ def test_ctrl_c_saves_recording_and_report(folder, backend, helper, capsys):
     assert (report["frames"], report["seed"], report["bits"], report["stopped_by"]) == (3, 7, 8, "user")
     assert report["text"] == "hi 1 2 3"
     assert helper.log == ["check", "start", "stop"]
+
+
+def test_uses_the_built_in_voice_without_a_clip(folder, backend, helper):
+    assert cli.main(["run"]) == 0
+    np.testing.assert_array_equal(backend.requests[0][0], load_voice(cli.BUILT_IN_VOICE))
 
 
 def test_ctrl_z_ends_the_conversation(folder, backend, helper, monkeypatch):

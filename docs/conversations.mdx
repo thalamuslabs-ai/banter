@@ -4,7 +4,7 @@ description: "Talk to a model through your microphone and speakers."
 ---
 
 ```bash
-banter run --voice voice.wav
+banter run
 ```
 
 banter checks the microphone, loads the model and then listens. You can talk at any time, also while the model is speaking. Echo cancellation keeps the model from hearing itself through your speakers.
@@ -33,7 +33,7 @@ Messages in square brackets tell you about changes, such as new audio devices or
 ## Save it
 
 ```bash
-banter run --voice voice.wav --record talk.wav --report talk.json
+banter run --record talk.wav --report talk.json
 ```
 
 - `--record` saves both sides: you on the left, the model on the right.

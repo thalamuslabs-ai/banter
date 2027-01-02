@@ -35,18 +35,16 @@ Use one of them, not both. The package is called `banter-voice` on PyPI, and the
 
 ## Get started
 
-banter does not come with a voice yet, so you need a short clip of one. [Record a clip](https://docs.banter.thalamuslabs.ai/voices-and-characters#record-a-clip) and save it as `voice.wav`. Then run this in the same folder:
-
 ```bash
-banter run --voice voice.wav
+banter run
 ```
-
-`voice.wav` is a clip of the voice the model will speak with: at least 3 seconds of speech from one person. Its words can leak into the conversation, so pick a neutral topic. See [privacy and voices](#privacy-and-voices) for which voices you may use.
 
 1. The first run downloads about 10.5 GB of weights.
 2. If macOS asks, allow your terminal app to use the microphone.
 3. When you see `Listening`, start talking.
 4. Press Ctrl-C to stop.
+
+The model speaks with a built-in voice. To use another one, pass a clip of it with `--voice`: see [voices and characters](https://docs.banter.thalamuslabs.ai/voices-and-characters).
 
 See the [command line](#command-line) section for all options, and for playing a recording to the model instead.
 
@@ -57,12 +55,12 @@ Run `banter --help`, or `--help` after a command, for a short version of this se
 ### `banter run`: talk to the model
 
 ```bash
-banter run --voice voice.wav
+banter run
 ```
 
 | Option | What it does |
 | --- | --- |
-| `--voice voice.wav` | Required. A clip of the voice the model speaks with: at least 3 seconds of speech from one person. |
+| `--voice voice.wav` | A clip of the voice the model speaks with: at least 3 seconds of speech from one person. The default is the built-in voice. |
 | `--bits 8` or `--bits 16` | Precision of the language model. The default is 16 on Macs with 32 GB of memory or more, otherwise 8. |
 | `--card card.txt` | A text file describing the [character](https://docs.banter.thalamuslabs.ai/voices-and-characters#character) the model plays. |
 | `--seed 1234` | Repeat the random choices of an earlier conversation. The default is random. |
@@ -75,7 +73,7 @@ banter run --voice voice.wav
 This plays a recording to the model and saves what it answers. It does not use your microphone or speakers.
 
 ```bash
-banter infer conversation.wav reply.wav --voice voice.wav --stereo --report report.json
+banter infer conversation.wav reply.wav --stereo --report report.json
 ```
 
 `conversation.wav` is you talking, with pauses for the model to answer. If a recording cannot be read, the error shows the command that converts it.
@@ -196,7 +194,7 @@ To report a security problem, see [SECURITY.md](https://github.com/thalamuslabs-
 Results from other Macs help a lot. Have a two-minute conversation and save a report:
 
 ```bash
-banter run --voice voice.wav --minutes 2 --report report.json
+banter run --minutes 2 --report report.json
 ```
 
 The [tester guide](https://claude.ai/artifact/K9StaS4SGaUu8kXdgt5o3D) shows what to say, what is normal and what to send back. You have already installed banter, so start at "What to try". The report contains what the model said, so check it before you share it.
@@ -209,6 +207,7 @@ See [CONTRIBUTING.md](https://github.com/thalamuslabs-ai/banter/blob/main/CONTRI
 
 - [MLX](https://github.com/ml-explore/mlx), Apple's machine learning framework
 - [Haru](https://github.com/higurashi-ai/Haru) and its MLX package `haru-speech-mlx`, by Higurashi AI
+- The built-in voice, from the [Unmute Voice Donation Project](https://huggingface.co/kyutai/tts-voices) by Kyutai. It is a shortened clip (`bevi.wav`), published under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Thank you to the person who donated it!
 
 ## License
 

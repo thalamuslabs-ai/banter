@@ -5,6 +5,7 @@ import pytest
 import soundfile as sf
 
 from banter import cli
+from banter.audio import load_voice
 from banter.backends.haru import REVISION, HaruBackend
 from fakes import FakeBackend
 
@@ -147,10 +148,9 @@ def test_load_failure_is_one_line(paths, monkeypatch, capsys, error):
     assert err.count("\n") == 1 and str(error).splitlines()[0] in err
 
 
-def test_voice_is_required(paths, backend, capsys):
-    with pytest.raises(SystemExit) as stop:
-        cli.main(["infer", str(paths / "in.wav"), str(paths / "out.wav")])
-    assert stop.value.code == 2 and "required: --voice" in capsys.readouterr().err
+def test_uses_the_built_in_voice_without_a_clip(paths, backend):
+    assert cli.main(["infer", str(paths / "in.wav"), str(paths / "out.wav")]) == 0
+    np.testing.assert_array_equal(backend.requests[0][0], load_voice(cli.BUILT_IN_VOICE))
 
 
 def test_ctrl_c_is_not_a_traceback(paths, monkeypatch, capsys):
