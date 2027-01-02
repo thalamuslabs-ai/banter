@@ -140,6 +140,7 @@ Noticed something else? Please [open an issue](https://github.com/thalamuslabs-a
 | Model | Size | License | Status |
 | --- | --- | --- | --- |
 | [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | ✅ **Live**, early |
+| [NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) | 11B | OpenMDW 1.1 | ✅ **Live**, early, for fast Macs with 32 GB or more |
 | [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
 | [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5) | 9B | Apache 2.0 | 📋 Planned after PersonaPlex |
 | [MiniCPM-o 5.5](https://huggingface.co/openbmb/MiniCPM-o-5_5) | 35B | Apache 2.0 | 📋 Planned with MiniCPM-o 4.5, for Macs with 32 GB or more |
@@ -148,7 +149,7 @@ Noticed something else? Please [open an issue](https://github.com/thalamuslabs-a
 "Live" means you can talk to it through your Mac's microphone and speakers.
 
 > [!IMPORTANT]
-> Every model has its own limits. Before you use one, read its page in our documentation, which quotes what its makers say and adds what we saw in our tests: [Haru-4B](https://docs.banter.thalamuslabs.ai/haru-4b#known-limits) and [VoiceChat](https://docs.banter.thalamuslabs.ai/voicechat#known-limits) (not live yet).
+> Every model has its own limits. Before you use one, read its page in our documentation, which quotes what its makers say and adds what we saw in our tests: [Haru-4B](https://docs.banter.thalamuslabs.ai/haru-4b#known-limits) and [VoiceChat](https://docs.banter.thalamuslabs.ai/voicechat#known-limits).
 
 ### Not live yet
 
@@ -157,7 +158,6 @@ Other full-duplex voice models with downloadable weights. None of them works in 
 | Model | Size | License |
 | --- | --- | --- |
 | [Sophon-Realtime v2](https://huggingface.co/adventists-ai/Sophon-Realtime-v2-29B) | 29B | Apache 2.0 |
-| [NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) | 11B | OpenMDW 1.1 |
 | [Haru-122B Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) | 122B | Apache 2.0 |
 | [AmphionLive 1.0](https://huggingface.co/AmphionLive/AmphionLive-1.0-9B) | 0.6B to 9B | Apache 2.0 |
 | [Realtime-Venus](https://huggingface.co/inclusionAI/Realtime-Venus) | – | Apache 2.0 |

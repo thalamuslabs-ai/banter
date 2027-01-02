@@ -1,11 +1,26 @@
 ---
 title: "NemotronLabs VoiceChat"
-description: "Not live in banter yet: what to expect from it, and its known limits."
+description: "How to use VoiceChat in banter, what it needs, and its known limits."
 ---
 
-<Note>VoiceChat does not work in banter yet. This page shares what we know so far, and will change as we test.</Note>
+[NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) is an 11B full-duplex voice model by NVIDIA, under the OpenMDW 1.1 license. It speaks English, with one built-in voice. Compared with [Haru-4B](/haru-4b), it is more of an assistant.
 
-[NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) is an 11B full-duplex voice model by NVIDIA, under the OpenMDW 1.1 license. It speaks English, with one built-in voice.
+```bash
+banter run voicechat
+```
+
+## What it needs
+
+- **A fast Mac.** VoiceChat has 80 ms to compute each frame of sound. We have only tested an M5 Pro with 64 GB of memory. There, 99% of frames took less than 72 ms in a 10-minute test, so slower chips may not keep up.
+- **Probably 32 GB of memory or more.** It uses about 16 GB. banter warns you if your Mac has less than 32 GB.
+- **A 13.9 GB download.** banter uses [an 8-bit version for Macs](https://huggingface.co/mlx-community/NemotronLabs-VoiceChat-11B-8bit), and asks before it downloads.
+
+## What is different from Haru-4B
+
+- **It starts fresh about every 2 minutes.** VoiceChat then forgets everything you said before, and banter tells you. NVIDIA trained it on at most 2 minutes of sound, and it can break down after that. banter waits for a quiet moment.
+- **It also starts fresh when something goes wrong:** when it stops answering, repeats itself, loses its voice or makes noise. Say your last sentence again.
+- **You cannot change the voice.** `--voice` does not work with this model.
+- **You can change the [character](/voices-and-characters#character)** with `--card`. Use plain ASCII text, without accents, curly quotes or emoji. Without a card, it is NVIDIA's voice assistant.
 
 ## Known limits
 
@@ -39,9 +54,25 @@ From [Known Limitations](https://github.com/NVIDIA-NeMo/Speech/blob/nemotron-lab
 
 ### What we saw
 
-One early test outside banter, with a 10-minute recording of a person talking, on an M5 Pro with a 4-bit version of the model for Macs:
+We played 26 short recordings of computer voices to it, 13 situations with two voices each, and one 10-minute recording of a person. All on an M5 Pro. The two voices often went differently, so expect the same from yours.
 
-- **First 2 minutes:** it mostly stayed on topic, with some broken or cut-off sentences.
-- **After about 2 minutes:** it repeated the same few sentences.
-- **After about 3.5 minutes:** it stopped answering.
-- **After about 7.5 minutes:** it made loud sound without words. We do not know yet whether this comes from the model or from the Mac version.
+| Situation | Result |
+| --- | --- |
+| Small talk and simple facts | Works |
+| Steady background noise | Works |
+| Interrupting it | Works: it was quiet within about 1 second |
+| Following simple instructions, such as "count from one to five" | Works |
+| Playing a character from a card | Mostly works: it left one question of eight unanswered |
+| Remembering what you said, within 2 minutes | Mostly works: it forgot a name once |
+| Arithmetic | Simple sums work, word problems do not |
+| Saying "mm-hmm" while it talks | It stops, and may not go on |
+| Pausing in the middle of a sentence | It answers too early, or not at all |
+| Another person talking nearby | Does not work: it stops answering |
+
+In the 10-minute recording, banter started it fresh 7 times: 3 times because it repeated itself, 2 times for the 2-minute limit, once because it stopped answering and once because it lost its voice. It was still answering at the end.
+
+## Delete the model
+
+```bash
+rm -r ~/.cache/huggingface/hub/models--mlx-community--NemotronLabs-VoiceChat-11B-8bit
+```
