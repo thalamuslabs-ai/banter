@@ -4,9 +4,17 @@ It becomes the commit message. For example: "fix: carry on after the audio devic
 For anything beyond a bug fix or a small documentation change, please open an issue first.
 -->
 
-## What changes and why
+## What
 
-<!-- The problem, and what is different for the user now. Link the issue if there is one: "Fixes #123". -->
+<!-- What is different for the user now. -->
+
+## Why
+
+<!-- The problem this solves. Link the issue if there is one: "Fixes #123". -->
+
+## How
+
+<!-- How the change works, and anything reviewers should look at closely. -->
 
 ## Tests
 
