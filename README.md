@@ -134,6 +134,7 @@ Noticed something else? Please [open an issue](https://github.com/thalamuslabs-a
 | [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | ✅ **Live**, early |
 | [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
 | [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5) | 9B | Apache 2.0 | 📋 Planned after PersonaPlex |
+| [MiniCPM-o 5.5](https://huggingface.co/openbmb/MiniCPM-o-5_5) | 35B | Apache 2.0 | 📋 Planned with MiniCPM-o 4.5, for Macs with 32 GB or more |
 | [Moshi](https://huggingface.co/kyutai/moshiko-pytorch-bf16) | 7B | CC BY 4.0 | 📋 Planned after MiniCPM-o |
 
 "Live" means you can talk to it through your Mac's microphone and speakers.
