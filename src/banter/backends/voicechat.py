@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,6 +19,7 @@ FRAME_SECONDS = 0.08
 
 LIMIT_NOTICE = "VoiceChat started fresh, as it does about every 2 minutes: it no longer knows what you said before"
 STUCK_NOTICE = "VoiceChat stopped answering, so it started fresh: please say that again"
+LOOP_NOTICE = "VoiceChat kept repeating itself, so it started fresh: please say that again"
 NOISE_NOTICE = "VoiceChat made noise instead of speech, so it started fresh: please say that again"
 
 
@@ -36,6 +38,7 @@ class Watch:
     NO_REPLY_WHILE_TALKING = 45.0
     MIN_SPEECH = 0.5  # shorter sounds, such as a cough, need no reply
     WORDLESS = 10.0
+    LOOP_WORDS, LOOP_TIMES = 12, 3  # the same words in a row, this often. At 8 words, good conversations set it off
     LOUD_FRAMES = 3
     QUIET_DB, LOUD_DB = -45.0, -15.0
 
@@ -44,9 +47,12 @@ class Watch:
         self._unanswered = self._waiting = 0.0  # your speech since the model's last text, and the time since it began
         self._wordless = 0.0
         self._loud = 0
+        self._said = ""
 
     def update(self, user: np.ndarray, reply: np.ndarray, text: str) -> str | None:
         """Take one frame of both sides. Returns what to tell the user if it is time to start fresh."""
+        self._said += text
+        text = re.search(r"\w", text)  # when it breaks down it can write only dots
         user_talks, reply_db = _db(user) > self.QUIET_DB, _db(reply)
         step = FRAME_SECONDS
         self._age += step
@@ -64,6 +70,8 @@ class Watch:
 
         if self._loud >= self.LOUD_FRAMES or self._wordless >= self.WORDLESS:
             return NOISE_NOTICE
+        if text and self._repeats():
+            return LOOP_NOTICE
         expects_reply = self._unanswered >= self.MIN_SPEECH
         if expects_reply and (self._user_quiet >= self.NO_REPLY or self._waiting >= self.NO_REPLY_WHILE_TALKING):
             return STUCK_NOTICE
@@ -72,6 +80,11 @@ class Watch:
         if self._age >= self.SOFT_LIMIT and self._both_quiet >= self.QUIET_MOMENT and not expects_reply:
             return LIMIT_NOTICE
         return None
+
+    def _repeats(self) -> bool:
+        words = re.findall(r"[\w']+", self._said.lower())[:-1]  # the last word may not be complete yet
+        runs = [words[i : i + self.LOOP_WORDS] for i in range(len(words) - self.LOOP_WORDS + 1)]
+        return bool(runs) and runs.count(runs[-1]) >= self.LOOP_TIMES
 
 
 class VoiceChatSession:

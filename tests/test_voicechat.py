@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from banter import cli, models
-from banter.backends.voicechat import LIMIT_NOTICE, NOISE_NOTICE, STUCK_NOTICE, VoiceChatBackend, VoiceChatSession, Watch
+from banter.backends.voicechat import LIMIT_NOTICE, LOOP_NOTICE, NOISE_NOTICE, STUCK_NOTICE, VoiceChatBackend, VoiceChatSession, Watch
 from banter.models import VOICECHAT
 from fakes import FakeBackend
 from test_cli_infer import infer, paths  # noqa: F401 (fixture)
@@ -69,6 +69,25 @@ def test_stops_loud_noise_at_once_and_quiet_noise_soon():
     assert notice == NOISE_NOTICE and when == pytest.approx(5.24, abs=0.1)
     notice, when = watch((1, QUIET, TALK, "word"), (20, QUIET, TALK, ""))
     assert notice == NOISE_NOTICE and when == pytest.approx(11, abs=0.2)
+
+
+def test_stops_a_loop_the_third_time():
+    guard = Watch()
+    words = "I am just being a little silly, but seriously, they are a great source of protein.".split()
+    notices = [guard.update(QUIET, TALK, f" {word}") for _ in range(3) for word in words]
+    assert LOOP_NOTICE not in notices[: 2 * len(words)] and LOOP_NOTICE in notices
+
+
+def test_may_end_every_reply_the_same_way():
+    guard = Watch()
+    for topic in ("cats", "dogs", "trains", "boats", "tea"):
+        for word in f"I like {topic}. How can I help you today?".split():
+            assert guard.update(QUIET, TALK, f" {word}") is None
+
+
+def test_dots_are_not_an_answer():
+    notice, when = watch((2, TALK, QUIET, ""), (20, QUIET, QUIET, "."))
+    assert notice == STUCK_NOTICE and when == pytest.approx(7, abs=0.2)
 
 
 def test_session_goes_on_with_a_new_conversation():
