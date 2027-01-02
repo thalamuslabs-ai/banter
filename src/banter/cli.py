@@ -23,6 +23,7 @@ from .memory import MemoryMeter
 from .meter import Meter
 
 PACKAGE = "banter-voice"  # the name on PyPI; "banter" was taken
+BUILT_IN_VOICE = Path(__file__).parent / "assets" / "voice_en.wav"  # donated under CC0, see docs/voices-and-characters.mdx
 FULL_PRECISION_GB = 32  # a first guess: 16-bit Haru needs about 13 GB, and other apps need room too
 
 
@@ -36,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(title="commands", required=True, metavar="COMMAND")
 
     live = commands.add_parser("run", help="talk to the model through your microphone and speakers")
-    live.add_argument("--voice", type=Path, required=True, help="developer option: clip of the voice the model speaks with")
+    live.add_argument("--voice", type=Path, default=BUILT_IN_VOICE, help="clip of the voice the model speaks with (default: the built-in voice)")
     live.add_argument(
         "--bits", type=int, choices=(8, 16),
         help=f"precision of the language model (default: 16 with {FULL_PRECISION_GB} GB of memory or more, otherwise 8)",
@@ -51,7 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
     infer = commands.add_parser("infer", help="play a recording to the model and save its reply")
     infer.add_argument("input", type=Path, help="recording of the user")
     infer.add_argument("output", type=Path, help="the model's reply (.wav)")
-    infer.add_argument("--voice", type=Path, required=True, help="developer option: clip of the voice the model speaks with")
+    infer.add_argument("--voice", type=Path, default=BUILT_IN_VOICE, help="clip of the voice the model speaks with (default: the built-in voice)")
     infer.add_argument("--bits", type=int, choices=(8, 16), default=8, help="precision of the language model (default: 8)")
     infer.add_argument("--model", help="checkpoint directory (default: download Haru-4B)")
     infer.add_argument("--card", type=Path, help="text file describing the character")

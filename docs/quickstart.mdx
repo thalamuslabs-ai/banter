@@ -32,13 +32,10 @@ To work on banter itself, see the [contributing guide](https://github.com/thalam
 ## Have a conversation
 
 <Steps>
-<Step title="Get a voice clip">
-The model needs a clip of the voice it will speak with: at least 3 seconds of speech from one person. Only use a voice you have the right to use. [How to record one](/voices-and-characters#record-a-clip).
-</Step>
 <Step title="Start banter">
 
 ```bash
-banter run --voice voice.wav
+banter run
 ```
 
 If macOS asks, allow your terminal app to use the microphone. The first run then downloads about 10.5 GB of weights.
@@ -50,6 +47,8 @@ Start talking when you see `[Listening. Press Ctrl-C to stop]`. The model's word
 Press Ctrl-C.
 </Step>
 </Steps>
+
+The model speaks with a built-in voice. You can [use another one](/voices-and-characters).
 
 Something not working? See [troubleshooting](/troubleshooting).
 

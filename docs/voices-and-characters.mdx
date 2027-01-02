@@ -5,7 +5,11 @@ description: "Choose the voice the model speaks with and who it plays."
 
 ## Voice
 
-`--voice` is a clip of the voice the model speaks with. Every command needs one: banter does not come with a voice yet.
+banter comes with a voice, so you do not need to choose one. To use another, pass a clip of it with `--voice`:
+
+```bash
+banter run --voice voice.wav
+```
 
 <Warning>
 Only use a voice you have the right to use, such as your own, or one whose owner agreed to it.
@@ -26,6 +30,10 @@ A good clip:
 ```bash
 afconvert -f WAVE -d LEI16@24000 -c 1 voice.m4a voice.wav
 ```
+
+### The built-in voice
+
+It is a shortened clip (`aepeak.wav`) from Kyutai's [Unmute Voice Donation Project](https://huggingface.co/kyutai/tts-voices), which had every speaker agree to voice cloning and published the recordings in the public domain, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Character
 
@@ -48,7 +56,7 @@ A casual phone call to get to know each other. There is no set topic.
 To change it, save your own version and pass it:
 
 ```bash
-banter run --voice voice.wav --card card.txt
+banter run --card card.txt
 ```
 
 Haru-4B does not follow instructions the way an assistant does, so treat the card as a hint, not a rule.
