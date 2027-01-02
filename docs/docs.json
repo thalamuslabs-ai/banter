@@ -17,7 +17,7 @@
     "groups": [
       { "group": "Get started", "pages": ["index", "quickstart", "supported-macs"] },
       { "group": "Use banter", "pages": ["conversations", "recordings", "voices-and-characters"] },
-      { "group": "Models", "pages": ["haru-4b", "models"] },
+      { "group": "Models", "pages": ["haru-4b", "voicechat", "models"] },
       { "group": "Reference", "pages": ["cli", "reports", "how-it-works"] },
       { "group": "Help", "pages": ["troubleshooting", "privacy", "contributing"] }
     ]
