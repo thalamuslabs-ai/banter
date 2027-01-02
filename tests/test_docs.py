@@ -12,6 +12,7 @@ import pytest
 from banter import cli
 from banter.live import LiveResult
 from banter.memory import MemoryMeter
+from banter.models import HARU
 from banter.timing import FrameTimings
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
@@ -36,7 +37,7 @@ def test_options_match(command):
 def test_report_fields_match(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.metadata, "version", lambda name: "1")
     path = tmp_path / "report.json"
-    cli._write_report(path, None, 8, 1, "", {})
+    cli._write_report(path, HARU, None, 8, 1, "", {})
     fields = set(json.loads(path.read_text())) | set(FrameTimings(1).report()) | {"realtime"}
     fields |= {field.name for field in dataclasses.fields(LiveResult)} - {"timings"}
     fields |= set(re.findall(r'"(\w+)":', inspect.getsource(MemoryMeter.report)))

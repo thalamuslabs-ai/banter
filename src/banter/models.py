@@ -14,6 +14,13 @@ class Model:
     files: tuple[str, ...]  # all needed before it can start
     download_gb: float
     limits: str  # page about what to expect
+    bits: tuple[int, ...]  # precisions of the language model, smallest first
+    memory_gb: int  # smallest Mac we expect it to run on
+    package: str  # the Python package that runs it
+    card: str  # the default character, in assets
+    takes_voice: bool = True  # can speak with the voice of a clip
+    ascii_card: bool = False
+    note: str = ""  # shown before every conversation
 
 
 HARU = Model(
@@ -24,8 +31,31 @@ HARU = Model(
     files=("config.json", "model.safetensors", "tokenizer.json"),
     download_gb=10.5,
     limits="https://docs.banter.thalamuslabs.ai/haru-4b#known-limits",
+    bits=(8, 16),
+    memory_gb=16,
+    package="haru-speech-mlx",
+    card="card_en.txt",
 )
-MODELS = {model.name: model for model in (HARU,)}
+VOICECHAT = Model(
+    name="voicechat",
+    title="NemotronLabs VoiceChat",
+    repo="mlx-community/NemotronLabs-VoiceChat-11B-4bit",  # NVIDIA's model, converted for Macs
+    revision="dffd203fef7a380081da89479c55848e50b98413",
+    files=(
+        "config.json", "model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors",
+        "model.safetensors.index.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json",
+    ),
+    download_gb=9.2,
+    limits="https://docs.banter.thalamuslabs.ai/voicechat#known-limits",
+    bits=(4,),
+    memory_gb=24,  # a guess: it needs about 11 GB, and a 16 GB Mac gives the GPU about that much
+    package="mlx-audio",
+    card="voicechat_en.txt",
+    takes_voice=False,
+    ascii_card=True,  # NVIDIA: "System prompts and API/tool responses must be ASCII-only"
+    note="VoiceChat starts fresh about every 2 minutes, and then forgets what you said before.",
+)
+MODELS = {model.name: model for model in (HARU, VOICECHAT)}
 DEFAULT = HARU
 
 

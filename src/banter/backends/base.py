@@ -15,6 +15,7 @@ class FrameOut:
     audio: np.ndarray  # float32, frame_samples long
     text: str
     ms: float  # compute time of this frame
+    notice: str = ""  # something the user should know now
 
 
 class Session(Protocol):
@@ -36,4 +37,4 @@ class Backend(Protocol):
     frame_samples: int
     budget_ms: float
 
-    def session(self, voice: np.ndarray, card: str, seed: int | None) -> Session: ...
+    def session(self, voice: np.ndarray | None, card: str, seed: int | None) -> Session: ...

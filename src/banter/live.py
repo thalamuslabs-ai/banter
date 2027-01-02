@@ -110,6 +110,8 @@ def _loop(session, backend, helper, on_frame, on_notice, max_seconds, first, res
         if len(reply):
             helper.play(reply)
         on_frame(user, frame, delay)
+        if frame.notice:
+            on_notice(frame.notice)
     result.stopped_by = "limit"
 
 

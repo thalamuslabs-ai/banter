@@ -16,17 +16,22 @@ import numpy as np
 
 from . import models
 from .audio import AudioError, load_user_audio, load_voice
+from .backends.base import Backend
 from .backends.haru import HaruBackend
+from .backends.voicechat import VoiceChatBackend
 from .helper import AudioHelper, HelperError
 from .infer import run
 from .live import converse
 from .memory import MemoryMeter
 from .meter import Meter
-from .models import DEFAULT, MODELS, Model
+from .models import DEFAULT, HARU, MODELS, VOICECHAT, Model
 
 PACKAGE = "banter-voice"  # the name on PyPI; "banter" was taken
 BUILT_IN_VOICE = Path(__file__).parent / "assets" / "voice_en.wav"  # donated under CC0, see docs/voices-and-characters.mdx
 FULL_PRECISION_GB = 32  # a first guess: 16-bit Haru needs about 13 GB, and other apps need room too
+
+BACKENDS = {HARU.name: HaruBackend, VOICECHAT.name: VoiceChatBackend}
+ALL_BITS = sorted({bits for model in MODELS.values() for bits in model.bits})
 
 
 class CommandError(Exception):
@@ -40,10 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     live = commands.add_parser("run", help="talk to the model through your microphone and speakers")
     live.add_argument("model", nargs="?", choices=MODELS, default=DEFAULT.name, help=f"which model (default: {DEFAULT.name}); see banter list")
-    live.add_argument("--voice", type=Path, default=BUILT_IN_VOICE, help="clip of the voice the model speaks with (default: the built-in voice)")
+    live.add_argument("--voice", type=Path, help="clip of the voice the model speaks with (default: the built-in voice)")
     live.add_argument(
-        "--bits", type=int, choices=(8, 16),
-        help=f"precision of the language model (default: 16 with {FULL_PRECISION_GB} GB of memory or more, otherwise 8)",
+        "--bits", type=int, choices=ALL_BITS,
+        help=f"precision of the language model (default for Haru-4B: 16 with {FULL_PRECISION_GB} GB of memory or more, otherwise 8)",
     )
     live.add_argument("--card", type=Path, help="text file describing the character")
     live.add_argument("--seed", type=_seed, help="repeat the random choices of an earlier conversation (default: random)")
@@ -56,9 +61,9 @@ def build_parser() -> argparse.ArgumentParser:
     infer = commands.add_parser("infer", help="play a recording to the model and save its reply")
     infer.add_argument("input", type=Path, help="recording of the user")
     infer.add_argument("output", type=Path, help="the model's reply (.wav)")
-    infer.add_argument("--voice", type=Path, default=BUILT_IN_VOICE, help="clip of the voice the model speaks with (default: the built-in voice)")
-    infer.add_argument("--bits", type=int, choices=(8, 16), default=8, help="precision of the language model (default: 8)")
-    infer.add_argument("--model", default=DEFAULT.name, help=f"name from banter list, or a folder with its weights (default: {DEFAULT.name})")
+    infer.add_argument("--voice", type=Path, help="clip of the voice the model speaks with (default: the built-in voice)")
+    infer.add_argument("--bits", type=int, choices=ALL_BITS, help="precision of the language model (default: the smallest the model has)")
+    infer.add_argument("--model", default=DEFAULT.name, help=f"name from banter list, or a folder with Haru-4B weights (default: {DEFAULT.name})")
     infer.add_argument("--card", type=Path, help="text file describing the character")
     infer.add_argument("--seed", type=_seed, help="make the run repeatable")
     infer.add_argument("--realtime", action="store_true", help="feed the recording at the speed it was spoken")
@@ -111,20 +116,23 @@ def _confirm_download(model: Model, yes: bool) -> None:
 
 
 def run_command(args: argparse.Namespace) -> None:
+    model = MODELS[args.model]
     _check_outputs(args.record, args.report, [args.voice, args.card])
-    voice = load_voice(args.voice)
-    card = _read_card(args.card)
+    _check_bits(model, args.bits)
+    voice = _read_voice(args.voice, model)
+    card = _read_card(args.card, model)
     helper = AudioHelper()
     helper.check()  # before the slow model load
-    model = MODELS[args.model]
     _confirm_download(model, args.yes)
 
-    bits = args.bits or (16 if _memory_gb() >= FULL_PRECISION_GB else 8)
+    bits = args.bits or model.bits[-1 if _memory_gb() >= FULL_PRECISION_GB else 0]
     seed = secrets.randbelow(2**32) if args.seed is None else args.seed
     settings = f"{bits}-bit, seed {seed}"
     memory = MemoryMeter()
+    if _memory_gb() < model.memory_gb:
+        print(f"{model.title} may not run well here: it is meant for Macs with {model.memory_gb} GB of memory or more")
     print(f"Loading {model.title}, {settings}...", flush=True)
-    backend = _load_backend(None, bits)
+    backend = _load_backend(model, None, bits)
     memory.loaded()
 
     text = []
@@ -135,6 +143,8 @@ def run_command(args: argparse.Namespace) -> None:
         if text:
             meter.update(frame.ms, delay_ms, frame.text)
         else:  # frame 0: its time includes the prompt
+            if model.note:
+                meter.notice(model.note)
             meter.notice("Listening. Press Ctrl-C to stop")
         text.append(frame.text)
         if recording:
@@ -154,7 +164,7 @@ def run_command(args: argparse.Namespace) -> None:
     if args.report:
         live = {name: getattr(result, name) for name in (
             "underrun_ms", "early_underrun_ms", "delay_ms", "dropped_mic_ms", "stopped_by")}
-        _write_report(args.report, None, bits, seed, "".join(text).strip(), {**live, **timings, **memory.report()})
+        _write_report(args.report, model, None, bits, seed, "".join(text).strip(), {**live, **timings, **memory.report()})
     _print_timings(timings)
     if args.record:
         print(f"Conversation saved to {args.record}")
@@ -189,18 +199,21 @@ def infer_command(args: argparse.Namespace) -> None:
 
     # Everything that can be wrong with the arguments is checked before the slow model load.
     _check_outputs(args.output, args.report, [args.input, args.voice, args.card])
-    folder = None if args.model in MODELS else args.model
+    folder = None if args.model in MODELS else args.model  # only Haru-4B can be loaded from one
+    model = HARU if folder else MODELS[args.model]
+    _check_bits(model, args.bits)
+    bits = args.bits or model.bits[0]
     if folder and not Path(folder).expanduser().is_dir():
         raise CommandError(f"no such model or folder: {folder}")
     user = load_user_audio(args.input)
-    voice = load_voice(args.voice)
-    card = _read_card(args.card)
+    voice = _read_voice(args.voice, model)
+    card = _read_card(args.card, model)
 
     if not folder:
-        _confirm_download(MODELS[args.model], args.yes)
+        _confirm_download(model, args.yes)
     memory = MemoryMeter()
-    print(f"Loading {folder or MODELS[args.model].title}...", flush=True)
-    backend = _load_backend(folder, args.bits)
+    print(f"Loading {folder or model.title}...", flush=True)
+    backend = _load_backend(model, folder, bits)
     memory.loaded()
 
     result = run(backend.session(voice, card, args.seed), backend, user, args.realtime)
@@ -213,17 +226,20 @@ def infer_command(args: argparse.Namespace) -> None:
     timings = result.timings.report()
     if args.report:
         extra = {"realtime": args.realtime, **timings, **memory.report()}
-        _write_report(args.report, folder, args.bits, args.seed, text, extra)
+        _write_report(args.report, model, folder, bits, args.seed, text, extra)
     _print_timings(timings)
     print(f"Reply saved to {args.output}")
     print(text)
+    for number, frame in enumerate(result.frames):
+        if frame.notice:
+            print(f"[{number * backend.frame_samples / backend.sample_rate:.0f} s: {frame.notice}]")
 
 
-def _write_report(path: Path, model: str | None, bits: int, seed: int | None, text: str, extra: dict) -> None:
+def _write_report(path: Path, model: Model, folder: str | None, bits: int, seed: int | None, text: str, extra: dict) -> None:
     info = {
-        "model": model or DEFAULT.repo,
-        "revision": None if model else DEFAULT.revision,
-        "versions": {name: metadata.version(name) for name in (PACKAGE, "haru-speech-mlx", "mlx")},
+        "model": folder or model.repo,
+        "revision": None if folder else model.revision,
+        "versions": {name: metadata.version(name) for name in (PACKAGE, model.package, "mlx")},
         "bits": bits,
         "seed": seed,
         "text": text,
@@ -255,18 +271,35 @@ def _check_outputs(audio: Path | None, report: Path | None, inputs: list[Path | 
         raise CommandError(f"the report would overwrite the audio: {audio}")
 
 
-def _read_card(path: Path | None) -> str:
+def _check_bits(model: Model, bits: int | None) -> None:
+    if bits and bits not in model.bits:
+        raise CommandError(f"{model.title} cannot use --bits {bits}, only {' or '.join(map(str, model.bits))}")
+
+
+def _read_voice(path: Path | None, model: Model) -> np.ndarray | None:
+    if model.takes_voice:
+        return load_voice(path or BUILT_IN_VOICE)
+    if path:
+        raise CommandError(f"{model.title} has one voice of its own, so it cannot use --voice")
+    return None
+
+
+def _read_card(path: Path | None, model: Model) -> str:
     if path is None:
-        return (resources.files("banter") / "assets" / "card_en.txt").read_text(encoding="utf-8").strip()
+        return (resources.files("banter") / "assets" / model.card).read_text(encoding="utf-8").strip()
     try:
-        return path.read_text(encoding="utf-8").strip()
+        card = path.read_text(encoding="utf-8").strip()
     except (OSError, UnicodeDecodeError) as error:
         raise CommandError(f"cannot read the card {path}: {error}") from error
+    if model.ascii_card and not card.isascii():
+        odd = next(letter for letter in card if not letter.isascii())
+        raise CommandError(f"{model.title} needs a card in plain ASCII text, without characters such as {odd}")
+    return card
 
 
-def _load_backend(model: str | None, bits: int) -> HaruBackend:
+def _load_backend(model: Model, folder: str | None, bits: int) -> Backend:
     try:
-        return HaruBackend.load(model=model, bits=bits)
+        return BACKENDS[model.name].load(model=folder, bits=bits)
     # The Hub client, its HTTP library, MLX and the tokenizer share no base class for their errors.
     except Exception as error:
         reason = (str(error).strip() or type(error).__name__).splitlines()[0]
