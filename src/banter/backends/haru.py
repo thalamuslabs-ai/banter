@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..models import HARU
 from .base import FrameOut
-
-REPO = "higurashi-ai/Haru-4B"
-REVISION = "8d6e83bcd3701a76fc27a764965665da1df7da78"
 
 
 class HaruSession:
@@ -39,7 +37,7 @@ class HaruBackend:
             raise ValueError("bits must be 8 or 16")
         from haru_mlx import load_model
 
-        return cls(load_model(model or REPO, revision=REVISION, quantize=8 if bits == 8 else None))
+        return cls(load_model(model or HARU.repo, revision=HARU.revision, quantize=8 if bits == 8 else None))
 
     def session(self, voice: np.ndarray, card: str, seed: int | None) -> HaruSession:
         from haru_mlx import DuplexConfig, DuplexSession
