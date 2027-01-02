@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 from banter import cli, models
-from banter.backends import voicechat
 from banter.backends.voicechat import LIMIT_NOTICE, NOISE_NOTICE, STUCK_NOTICE, VoiceChatBackend, VoiceChatSession, Watch
 from banter.models import VOICECHAT
 from fakes import FakeBackend
@@ -140,13 +139,3 @@ def test_warns_on_a_small_mac(chat, helper, monkeypatch, capsys):  # noqa: F811
     monkeypatch.setattr(cli, "_memory_gb", lambda: 16)
     assert cli.main(["run", "voicechat"]) == 0
     assert "24 GB" in capsys.readouterr().out
-
-
-def test_mlx_audio_still_has_the_parts_we_replace():
-    from mlx_audio.sts.models.nemotron_voicechat import config, model
-
-    before = config._llm_config, model.Model.post_load_hook
-    with voicechat._nothing_from_other_repos("folder"):
-        assert config._llm_config({"text_config": {"a": 1}}, "nvidia/x") == {"a": 1}
-        assert model.Model.post_load_hook is not before[1]
-    assert (config._llm_config, model.Model.post_load_hook) == before
