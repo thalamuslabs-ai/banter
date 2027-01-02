@@ -134,13 +134,14 @@ Noticed something else? Please [open an issue](https://github.com/thalamuslabs-a
 | Model | Size | License | Status |
 | --- | --- | --- | --- |
 | [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | 4B | Apache 2.0 | ✅ **Live**, early |
-| [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned next |
+| [NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) | 11B | OpenMDW 1.1 | 📋 Planned next |
+| [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) | 7B | NVIDIA Open Model License, Hugging Face login needed | 📋 Planned after VoiceChat |
 
 "Live" means you can talk to it through your Mac's microphone and speakers.
 
 ### Not live yet
 
-Other full-duplex voice models with downloadable weights. None of them works in banter today, and being listed is not a promise. After PersonaPlex, we choose what comes next from what users ask for.
+Other full-duplex voice models with downloadable weights. None of them works in banter today, and being listed is not a promise. After VoiceChat and PersonaPlex, we choose what comes next from what users ask for.
 
 | Model | Size | License |
 | --- | --- | --- |
@@ -161,7 +162,6 @@ Other full-duplex voice models with downloadable weights. None of them works in 
 | [Lychee-FD](https://huggingface.co/HIT-TMG/Lychee-FD) | 13B | Apache 2.0 |
 | [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5) | 9B | Apache 2.0 |
 | [Moshi](https://huggingface.co/kyutai/moshiko-pytorch-bf16) | 7B | CC BY 4.0 |
-| [NemotronLabs VoiceChat](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B) | 11B | OpenMDW 1.1 |
 | [Raon-SpeechChat](https://huggingface.co/KRAFTON/Raon-SpeechChat-9B) | 9B | CC BY-NC 4.0 |
 | [Realtime-Venus](https://huggingface.co/inclusionAI/Realtime-Venus) | – | Apache 2.0 |
 | [RightNow Duplex v0](https://huggingface.co/RightNowAI/duplex-v0) | – | Apache 2.0 |
